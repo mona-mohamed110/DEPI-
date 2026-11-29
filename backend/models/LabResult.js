@@ -44,6 +44,8 @@ const labResultSchema = new mongoose.Schema(
       type: String,
       default: "application/pdf",
     },
+    // تعديلات المعمل على هذه النتيجة بعد رفعها (يراها المريض)
+    editHistory: [{ at: { type: Date, default: Date.now }, changes: [{ type: String }], _id: false }],
   },
   { timestamps: true }
 );

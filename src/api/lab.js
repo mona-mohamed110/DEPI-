@@ -20,6 +20,7 @@ export const openResultFile = (q, i) => {
   return openProtectedFile(`/lab/requests/${q.id}/files/${i}`);
 };
 export const getResults = ({ name = '', date = '' } = {}) => api.get('/lab/results', { name, date });
+export const getActivity = () => api.get('/lab/activity');
 export const getResultDates = () => api.get('/lab/results/dates');
 export const getLabProfile = () => api.get('/lab/profile');
 export const updateLabProfile = (p) => api.put('/lab/profile', p);

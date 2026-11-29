@@ -28,3 +28,5 @@ export const getTeam = () => api.get('/doctor/team');
 export const addStaff = (d) => api.post('/doctor/team', d);
 export const setStaffPerms = (id, perms) => api.patch(`/doctor/team/${id}`, { perms });
 export const removeStaff = (id) => api.del(`/doctor/team/${id}`);
+export const getVisitType = (patientId, bookingId) => api.get('/doctor/visit-type', { patientId, bookingId });
+export const getActivityLog = () => api.get('/doctor/activity');

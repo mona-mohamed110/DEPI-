@@ -96,4 +96,4 @@ export const SPECIALTIES = [
 ];
 // اسم التخصص باللغة الحالية (لو قيمة قديمة مش في القائمة بنرجعها زي ما هي)
 export const specName = (id, lang) => { const s = SPECIALTIES.find((x) => x.id === id); return s ? (lang === 'ar' ? s.ar : s.en) : (id || ''); };
-export const VISIT_TYPES = ['new', 'followup', 'consult'];
+export const VISIT_TYPES = ['new', 'followup'];

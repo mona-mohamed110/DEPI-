@@ -12,6 +12,8 @@ const { TEST_CATALOG } = require("../data/catalog");
 
 const { logAccess } = require("../utils/accessLog");
 const { findPatientByPhone } = require("../utils/labLink");
+const { logLab } = require("../utils/labLog");
+const LabLog = require("../models/LabLog");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { uploadMultiple } = require("../middleware/upload");
 
@@ -39,6 +41,7 @@ function requestRow(item) {
     notes: item.notes || "",
     createdAt: item.createdAt,
     uploadedAt: item.uploadedAt,
+    editHistory: (item.editHistory || []).map((e) => ({ at: e.at, changes: e.changes || [] })),
   };
 }
 
@@ -96,6 +99,7 @@ router.post("/requests", async (req, res) => {
       status: "new",
     });
 
+    await logLab(req, "add_request", { patientName: request.name, test: request.test, detail: request.phone });
     return res.status(201).json(requestRow(request));
   } catch (error) {
     console.error("Create lab request error:", error);
@@ -125,6 +129,7 @@ router.patch("/requests/:id/start", async (req, res) => {
 
     request.status = "progress";
     await request.save();
+    await logLab(req, "start", { patientName: request.name, test: request.test });
 
     if (request.bookingId) {
       await Booking.updateOne(
@@ -207,6 +212,7 @@ router.post(
       request.uploadedAt = uploadedAt;
 
       await request.save();
+      await logLab(req, "upload", { patientName: request.name, test: request.test, detail: String(request.files.length) });
 
       if (request.bookingId) {
         await Booking.updateOne(
@@ -267,18 +273,31 @@ router.post("/requests/:id/result/edit", uploadMultiple, async (req, res) => {
     if (!finalList.length) { dropNew(); return res.status(400).json({ code: "invalid_data" }); }
 
     const status = ["normal", "low", "high", "followup"].includes(req.body.status) ? req.body.status : request.resultStatus || "normal";
+    const newNotes = String(req.body.notes || "").trim();
+    // ما الذي تغيّر؟ يُسجَّل بتاريخ ووقت عند المعمل والمريض
+    const changes = [];
+    if (status !== (request.resultStatus || "normal")) changes.push("status");
+    if (newNotes !== (request.notes || "")) changes.push("notes");
+    if (added.length) changes.push("files_added");
+    if (removed.length) changes.push("files_removed");
     request.files = finalList.map((f) => f.name);
     request.filePaths = finalList.map((f) => f.path);
     request.resultStatus = status;
-    request.notes = String(req.body.notes || "").trim();
+    request.notes = newNotes;
+    if (changes.length) request.editHistory.push({ at: new Date(), changes });
     await request.save();
+    if (changes.length) await logLab(req, "edit_result", { patientName: request.name, test: request.test, detail: changes.join(",") });
 
     removed.forEach((f) => removeUploaded(f.path));
 
     // نسخة المريض: نعيد بناءها من القائمة الجديدة
     if (request.patientId) {
+      const old = await LabResult.find({ requestId: request._id }).sort({ createdAt: 1 }).select("createdAt");
+      const created = old[0] ? old[0].createdAt : undefined;
       await LabResult.deleteMany({ requestId: request._id });
       await LabResult.insertMany(finalList.map((f) => ({
+        ...(created ? { createdAt: created } : {}),
+        editHistory: request.editHistory.map((e) => ({ at: e.at, changes: e.changes })),
         patientId: request.patientId,
         labId: req.user._id,
         bookingId: request.bookingId,
@@ -310,10 +329,24 @@ router.delete("/requests/:id/result", async (req, res) => {
     files.forEach((f) => removeUploaded(f.path));
     await LabResult.deleteMany({ requestId: request._id });
     await LabRequest.deleteOne({ _id: request._id });
+    await logLab(req, "delete_result", { patientName: request.name, test: request.test });
     return res.json({ ok: true });
   } catch (error) {
     console.error("Delete lab result error:", error);
     return res.status(500).json({ code: "server_error" });
+  }
+});
+
+// سجل نشاط المعمل
+router.get("/activity", async (req, res) => {
+  try {
+    const rows = await LabLog.find({ labId: req.user._id }).sort({ createdAt: -1 }).limit(500).lean();
+    res.json(rows.map((r) => ({
+      id: String(r._id), action: r.action, patient: r.patientName, test: r.test, detail: r.detail, at: r.createdAt,
+    })));
+  } catch (error) {
+    console.error("Lab activity error:", error);
+    res.status(500).json({ code: "server_error" });
   }
 });
 
@@ -467,7 +500,10 @@ router.put("/profile", async (req, res) => {
         .map((t) => ({ name: String((t && t.name) || "").trim().slice(0, 80), on: !!(t && t.on) }))
         .filter((t) => t.name);
     }
-    if (Object.keys(set).length) await User.updateOne({ _id: req.user._id }, { $set: set });
+    if (Object.keys(set).length) {
+      await User.updateOne({ _id: req.user._id }, { $set: set });
+      await logLab(req, "update_profile", { detail: Object.keys(set).map((k) => k.replace("labProfile.", "")).join(",") });
+    }
     const user = await User.findById(req.user._id);
     res.json(labProfileView(user));
   } catch (error) {

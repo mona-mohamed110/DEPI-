@@ -8,6 +8,7 @@ const ITEMS = [
   { to: '/doctor/patients', icon: 'users', key: 'nav_pts' },
   { to: '/doctor/patient-file', icon: 'folder', key: 'nav_rec' },
   { to: '/doctor/exam', icon: 'clipboardPlus', key: 'nav_exam' },
+  { to: '/doctor/activity', icon: 'clipboard', key: 'dal_nav' },
 ];
 const LINKS = [
   { to: '/doctor/profile', icon: 'user', key: 'profile' },

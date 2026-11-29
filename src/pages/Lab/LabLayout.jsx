@@ -9,6 +9,7 @@ const ITEMS = [
   { to: '/lab/add', icon: 'plus', key: 'navAdd' },
   { to: '/lab/details', icon: 'file', key: 'navDetails' },
   { to: '/lab/upload', icon: 'upload', key: 'navUpload' },
+  { to: '/lab/files', icon: 'folder', key: 'lf_nav' },
   { to: '/lab/results', icon: 'clipboard', key: 'navResults' },
 ];
 const LINKS = [

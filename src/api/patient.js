@@ -95,5 +95,7 @@ export const decideRequest = (id, approve) =>
     `/patient/permissions/requests/${id}/${approve ? 'approve' : 'reject'}`
   );
 
+export const getActivityLog = () => api.get('/patient/activity');
+
 export const getAccessLog = () =>
   api.get('/patient/permissions/log');

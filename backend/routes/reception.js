@@ -10,6 +10,9 @@ const AccessGrant = require("../models/AccessGrant");
 const { getSchedule, withinHours } = require("../utils/schedule");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const sendEmail = require("../utils/sendEmail");
+const { cairoDay, dayDiff, followUpWindow, visitInfo } = require("../utils/visit");
+const { logReception } = require("../utils/receptionLog");
+const ReceptionLog = require("../models/ReceptionLog");
 
 const router = express.Router();
 
@@ -76,61 +79,6 @@ function normalizeEgyptPhone(value) {
 
 function isValidEgyptPhone(phone) {
   return /^01[0125]\d{8}$/.test(phone);
-}
-
-// ===== نوع الزيارة (كشف جديد / إعادة / استشارة) =====
-const DEFAULT_FOLLOWUP_DAYS = 14;
-
-function cairoDay(d) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(d));
-}
-
-function dayDiff(from, to) {
-  const a = from.split("-").map(Number);
-  const b = to.split("-").map(Number);
-  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
-}
-
-async function followUpWindow(doctorId) {
-  const doc = await User.findById(doctorId).select("followUpDays");
-  return Number.isFinite(doc && doc.followUpDays) ? doc.followUpDays : DEFAULT_FOLLOWUP_DAYS;
-}
-
-// يحسب النوع من آخر روشتة كتبها هذا الطبيب لهذا المريض قبل يوم الموعد:
-// لا توجد روشتة، أو فات الوقت المسموح  => كشف جديد. غير ذلك => إعادة كشف.
-async function visitInfo(doctorId, patientId, date, defaultDays) {
-  const fallback = defaultDays || (await followUpWindow(doctorId));
-  const rxs = await Prescription.find({ patientId, doctorId })
-    .sort({ date: -1 })
-    .limit(30)
-    .select("date followUpDays graceDays");
-
-  // آخر روشتة قبل يوم الموعد
-  const last = rxs.find((x) => cairoDay(x.date) < date) || null;
-
-  if (!last) {
-    return { type: "new", lastDate: null, daysSince: null, windowDays: fallback, graceDays: 0, inGrace: false };
-  }
-
-  // المدة وفترة السماح يحددهما الطبيب عند كتابة الروشتة
-  const windowDays = last.followUpDays || fallback;
-  const graceDays = last.graceDays || 0;
-  const lastDate = cairoDay(last.date);
-  const daysSince = dayDiff(lastDate, date);
-
-  return {
-    type: daysSince <= windowDays + graceDays ? "followup" : "new",
-    lastDate,
-    daysSince,
-    windowDays,
-    graceDays,
-    inGrace: daysSince > windowDays && daysSince <= windowDays + graceDays,
-  };
 }
 
 async function addVisit(doctorId, bookings, rows) {
@@ -267,6 +215,7 @@ router.post("/patients", async function (req, res) {
       createdByDoctor: req.doctorId,
     });
 
+    await logReception(req, "add_patient", patient._id, patient.phone);
     res.status(201).json(patientRow(patient));
   } catch (error) {
     console.error("Reception add patient error:", error);
@@ -346,6 +295,7 @@ router.post("/requests/:id/accept", async function (req, res) {
       .populate("patientId", "name phone")
       .populate("providerId", "name");
 
+    await logReception(req, "accept", booking.patientId, `${booking.date} ${booking.time}`);
     res.json((await addVisit(req.doctorId, [populated], [requestRow(populated)]))[0]);
   } catch (error) {
     console.error("Reception accept request error:", error);
@@ -404,6 +354,7 @@ router.post("/requests/:id/reject", async function (req, res) {
       console.error("Reject notify email error:", mailError.message || mailError);
     }
 
+    await logReception(req, "reject", booking.patientId, `${booking.date} ${booking.time}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {
     console.error("Reception reject request error:", error);
@@ -473,6 +424,7 @@ router.post("/cancel-requests/:id/:decision", async function (req, res) {
       console.error("Cancel decision email error:", mailError.message || mailError);
     }
 
+    await logReception(req, decision === "approve" ? "cancel_approve" : "cancel_decline", booking.patientId, `${booking.date} ${booking.time}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {
     console.error("Reception cancel decision error:", error);
@@ -564,6 +516,7 @@ router.post("/edit-requests/:id/:decision", async function (req, res) {
       console.error("Edit decision email error:", mailError.message || mailError);
     }
 
+    await logReception(req, decision === "approve" ? "edit_approve" : "edit_decline", booking.patientId, `${oldDate} ${oldTime} ← ${newDate} ${newTime}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {
     console.error("Reception edit decision error:", error);
@@ -575,10 +528,30 @@ router.post("/edit-requests/:id/:decision", async function (req, res) {
 // طابور اليوم
 // GET /api/reception/queue
 // ========================================
+// أيام فيها حجوزات (للتقويم): { "YYYY-MM-DD": عدد }
+router.get("/queue-days", async function (req, res) {
+  try {
+    const since = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    const rows = await Booking.find({
+      kind: "doctor",
+      providerId: req.doctorId,
+      status: { $in: ["confirmed", "done"] },
+      date: { $gte: since },
+    }).select("date");
+    const days = {};
+    rows.forEach((b) => { days[b.date] = (days[b.date] || 0) + 1; });
+    res.json(days);
+  } catch (error) {
+    res.status(500).json({ code: "server_error" });
+  }
+});
+
 router.get("/queue", async function (req, res) {
   try {
+    const today = getToday();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || "")) ? String(req.query.date) : today;
     const bookings = await Booking.find({
-      date: getToday(),
+      date,
       status: { $in: ["confirmed", "done"] },
       kind: "doctor",
       providerId: req.doctorId,
@@ -587,7 +560,12 @@ router.get("/queue", async function (req, res) {
       .populate("providerId", "name")
       .sort({ time: 1 });
 
-    res.json(await addVisit(req.doctorId, bookings, bookings.map(queueRow)));
+    const rows = (await addVisit(req.doctorId, bookings, bookings.map(queueRow))).map((row, i) => ({
+      ...row,
+      // يوم سابق ولم يحضر المريض ولم يُكشف عليه
+      missed: date < today && bookings[i].status !== "done" && (bookings[i].queue || "not-arrived") === "not-arrived",
+    }));
+    res.json({ date, today, readOnly: date !== today, rows });
   } catch (error) {
     console.error("Reception queue error:", error);
     res.status(500).json({ code: "server_error" });
@@ -620,8 +598,14 @@ router.patch("/queue/:id", async function (req, res) {
       return res.status(404).json({ code: "not_found" });
     }
 
+    // التعديل على الطابور في اليوم الحالي فقط
+    if (booking.date !== getToday()) {
+      return res.status(403).json({ code: "day_locked" });
+    }
+
     booking.queue = status;
     await booking.save();
+    await logReception(req, "queue_" + status, booking.patientId, `${booking.date} ${booking.time}`);
 
     const populated = await Booking.findById(booking._id)
       .populate("patientId", "name phone")
@@ -757,6 +741,7 @@ router.post("/appointments", async function (req, res) {
       .populate("patientId", "name phone")
       .populate("providerId", "name");
 
+    await logReception(req, "book", patientId, `${date} ${time}`);
     res.status(201).json({ ...recordRow(populated), visitType });
   } catch (error) {
     console.error("Reception book appointment error:", error);
@@ -787,37 +772,22 @@ router.get("/records", async function (req, res) {
 });
 
 // ========================================
-// حذف سجل حجز فقط، وليس حساب المريض
-// DELETE /api/reception/records/:id
+// سجل نشاط موظف الاستقبال
+// GET /api/reception/activity
 // ========================================
-router.delete("/records/:id", async function (req, res) {
+router.get("/activity", async function (req, res) {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ code: "invalid_id" });
-    }
-
-    const booking = await Booking.findOneAndDelete({
-      _id: req.params.id,
-      kind: "doctor",
-      providerId: req.doctorId,
-    });
-
-    if (!booking) {
-      return res.status(404).json({ code: "not_found" });
-    }
-
-    await AccessGrant.updateOne(
-      {
-        patientId: booking.patientId,
-        doctorId: booking.providerId,
-        bookingId: booking._id,
-      },
-      { $set: { bookingId: null } }
-    );
-
-    res.json({ ok: true });
+    const rows = await ReceptionLog.find({ doctorId: req.doctorId }).sort({ createdAt: -1 }).limit(500).lean();
+    res.json(rows.map((r) => ({
+      id: String(r._id),
+      action: r.action,
+      actor: r.actorName,
+      patient: r.patientName,
+      detail: r.detail,
+      at: r.createdAt,
+    })));
   } catch (error) {
-    console.error("Reception delete record error:", error);
+    console.error("Reception activity error:", error);
     res.status(500).json({ code: "server_error" });
   }
 });

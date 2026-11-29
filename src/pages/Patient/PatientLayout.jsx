@@ -13,6 +13,7 @@ const ITEMS = [
   { to: '/patient/booking', icon: 'calendarPlus', key: 'nav_book' },
   { to: '/patient/appointments', icon: 'calendarCheck', key: 'nav_appts' },
   { to: '/patient/permissions', icon: 'shield', key: 'nav_perm' },
+  { to: '/patient/activity', icon: 'clipboard', key: 'pal_nav' },
 ];
 const LINKS = [
   { to: '/patient/profile', icon: 'user', key: 'profile' },

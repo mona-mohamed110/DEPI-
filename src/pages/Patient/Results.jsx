@@ -19,7 +19,7 @@ const TONE = {
 };
 
 export default function Results() {
-  const { t, L, fmtDate } = useI18n();
+  const { t, L, fmtDate, fmtDateTime } = useI18n();
   const { toast } = useToast();
 
   const state = useAsync(() => api.getResults(), []);
@@ -68,6 +68,12 @@ export default function Results() {
                       <small>
                         {L(r.source)} · {fmtDate(r.date)}
                       </small>
+                      {r.editHistory?.length > 0 && (
+                        <small style={{ display: 'block', color: 'var(--wn)' }}>
+                          {t('res_edited')}: {fmtDateTime(r.editHistory[r.editHistory.length - 1].at)}
+                          {' ('}{[...new Set(r.editHistory[r.editHistory.length - 1].changes)].map((c) => t(`lf_ch_${c}`)).join('، ')}{')'}
+                        </small>
+                      )}
                     </div>
 
                     <span className={`badge ${tone}`}>

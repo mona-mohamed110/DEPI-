@@ -43,6 +43,8 @@ phone: { type: String, default: "" },
     resultStatus: { type: String, enum: ["normal", "low", "high", "followup"], default: "normal" },
     notes: { type: String, default: "" },
     uploadedAt: { type: Date, default: null },
+    // سجل تعديلات النتيجة بعد رفعها (تاريخ ووقت كل تعديل)
+    editHistory: [{ at: { type: Date, default: Date.now }, changes: [{ type: String }], _id: false }],
   },
   { timestamps: true }
 );
