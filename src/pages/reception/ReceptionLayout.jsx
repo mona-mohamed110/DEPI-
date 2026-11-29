@@ -6,6 +6,7 @@ import '../../styles/reception.css';
 
 const ITEMS = [
   { to: '/reception', end: true, icon: 'dashboard', key: 'nav_dash' },
+  { to: '/reception/requests', icon: 'inbox', key: 'nav_reqs' },
   { to: '/reception/appointments', icon: 'calendarPlus', key: 'nav_appts' },
   { to: '/reception/patients', icon: 'users', key: 'nav_pts' },
 ];

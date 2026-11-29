@@ -15,11 +15,45 @@ const DoctorTest = require("../models/DoctorTest");
 const { logAccess } = require("../utils/accessLog");
 const { specialtyView, CHRONIC } = require("../data/catalog");
 const { requireAuth, requireRole } = require("../middleware/auth");
+const { visitInfo, cairoDay, followUpWindow } = require("../utils/visit");
+const { doctorActivity } = require("../utils/doctorLog");
+const DoctorLog = require("../models/DoctorLog");
+
+// مدة السماح بتعديل آخر روشتة بعد حفظها من صفحة الكشف
+const RX_EDIT_WINDOW_MS = 5 * 60 * 1000;
+const rxEditLeft = (rx) => Math.max(0, RX_EDIT_WINDOW_MS - (Date.now() - new Date(rx.createdAt).getTime()));
+
+// نوع كل حجز (new | followup): ما حدده الاستقبال إن وُجد، وإلا يُحسب من أيام إعادة الكشف
+async function visitTypeMap(doctorId, bookings) {
+  const days = await followUpWindow(doctorId);
+  const map = new Map();
+  await Promise.all(
+    bookings.map(async (b) => {
+      if (["new", "followup"].includes(b.visitType)) return map.set(String(b._id), b.visitType);
+      const pid = (b.patientId && b.patientId._id) || b.patientId;
+      const info = await visitInfo(doctorId, pid, b.date, days);
+      map.set(String(b._id), info.type);
+    })
+  );
+  return map;
+}
 const { uploadCertificate, uploadMultiple } = require("../middleware/upload");
 
 const router = express.Router();
 
 router.use(requireAuth, requireRole("doctor"));
+router.use(doctorActivity);
+
+// سجل نشاط الطبيب (آخر 500 إجراء)
+router.get("/activity", async (req, res) => {
+  try {
+    const rows = await DoctorLog.find({ doctorId: req.user._id }).sort({ createdAt: -1 }).limit(500).lean();
+    res.json(rows.map((r) => ({ id: String(r._id), action: r.action, patient: r.patientName, detail: r.detail, at: r.createdAt })));
+  } catch (error) {
+    console.error("Doctor activity error:", error);
+    res.status(500).json({ code: "server_error" });
+  }
+});
 
 // Calculate patient age
 function getAge(birthDate) {
@@ -170,6 +204,8 @@ router.get("/dashboard", async (req, res) => {
       (item) => item.status !== "done" && item.queue === "arrived"
     ).length;
 
+    const vmap = await visitTypeMap(req.user._id, appointments);
+
     return res.json({
       stats: {
         today: todayAppointments.length,
@@ -186,6 +222,7 @@ router.get("/dashboard", async (req, res) => {
         id: item._id.toString(),
         patientId: item.patientId?._id?.toString() || "",
         name: item.patientId?.name || "",
+        visitType: vmap.get(String(item._id)) || "new",
         date: getDisplayDate(item),
 
         time:
@@ -289,6 +326,7 @@ router.get("/patients", async (req, res) => {
       if (!todayListMap.has(pid)) todayListMap.set(pid, []);
       todayListMap.get(pid).push(b);
     }
+    const vmap = await visitTypeMap(req.user._id, [...todayListMap.values()].flat());
 
     // خيار الطبيب (صفحة الكشف فقط): يظهر المريض اللي موظف الاستقبال أدخله الكشف ولسه مخلصش
     const examQueueOnly = req.query.forExam === "1" && !!req.user.queueOnly;
@@ -351,6 +389,7 @@ router.get("/patients", async (req, res) => {
           id: b._id.toString(),
           status: b.status,
           queue: b.queue || "not-arrived",
+          visitType: vmap.get(String(b._id)) || "new",
           date: b.date,
           time: b.time,
         })),
@@ -772,6 +811,10 @@ router.put("/patients/:id/prescriptions/:rid", async (req, res) => {
     if (!latest || String(latest._id) !== String(rid)) {
       return res.status(403).json({ code: "not_latest_rx" });
     }
+    // التعديل متاح 5 دقائق فقط بعد حفظ الكشف
+    if (Date.now() - new Date(latest.createdAt).getTime() > RX_EDIT_WINDOW_MS) {
+      return res.status(403).json({ code: "edit_window_closed" });
+    }
 
     const b = req.body || {};
     const items = (Array.isArray(b.items) ? b.items : []).map((m) => ({
@@ -893,8 +936,9 @@ router.get("/patients/:id/file", async (req, res) => {
         tests: (rx.tests || []).map((x) => ({ name: x.name, kind: x.kind })),
         followUpDays: rx.followUpDays || null,
         graceDays: rx.graceDays || 0,
-        // آخر روشتة كتبها هذا الطبيب للمريض: يقدر يعدّلها
-        editable: i === 0,
+        // آخر روشتة كتبها هذا الطبيب للمريض: يعدّلها خلال 5 دقائق من حفظها فقط
+        editable: i === 0 && rxEditLeft(rx) > 0,
+        editLeftMs: i === 0 ? rxEditLeft(rx) : 0,
         current: rx.current,
       })),
 
@@ -1049,6 +1093,28 @@ router.get(
 // Save exam
 // ===============================
 
+// نوع الكشف المتوقع (جديد / إعادة) حسب أيام إعادة الكشف التي حددها الطبيب في آخر روشتة
+router.get("/visit-type", async (req, res) => {
+  try {
+    const doctorId = req.user._id;
+    const { patientId, bookingId } = req.query;
+    if (!mongoose.Types.ObjectId.isValid(patientId)) return res.status(400).json({ code: "invalid_data" });
+
+    let date = cairoDay(new Date());
+    let booking = null;
+    if (mongoose.Types.ObjectId.isValid(bookingId)) {
+      booking = await Booking.findOne({ _id: bookingId, providerId: doctorId, patientId });
+      if (booking && booking.date) date = booking.date;
+    }
+    const info = await visitInfo(doctorId, patientId, date);
+    const type = booking && ["new", "followup"].includes(booking.visitType) ? booking.visitType : info.type;
+    return res.json({ ...info, type });
+  } catch (error) {
+    console.error("Doctor visit-type error:", error);
+    return res.status(500).json({ code: "server_error" });
+  }
+});
+
 router.post("/exams", async (req, res) => {
   try {
     const doctorId = req.user.id || req.user._id;
@@ -1184,11 +1250,12 @@ router.post("/exams", async (req, res) => {
       diagnosis: String(diagnosis || "").trim(),
       visit: visit || "new",
       // الطبيب هو من يحدد أيام إعادة الكشف وفترة السماح (السماح اختياري)
-      followUpDays: (() => {
+      // في الإعادة/المتابعة لا تُحدَّد أيام إعادة جديدة (المرجع هو الكشف الجديد)
+      followUpDays: visit === "followup" ? null : (() => {
         const n = Math.round(Number(followUpDays));
         return Number.isFinite(n) && n >= 1 && n <= 365 ? n : null;
       })(),
-      graceDays: (() => {
+      graceDays: visit === "followup" ? 0 : (() => {
         const n = Math.round(Number(graceDays));
         return Number.isFinite(n) && n >= 1 && n <= 60 ? n : 0;
       })(),
@@ -1199,6 +1266,11 @@ router.post("/exams", async (req, res) => {
     logAccess(patientId, req.user, "added_prescription", prescription._id);
 
     booking.status = "done";
+    // أي طلب تعديل/إلغاء معلق ينتهي باكتمال الكشف
+    booking.editReqDate = "";
+    booking.editReqTime = "";
+    booking.editReqAt = null;
+    booking.cancelRequested = false;
     booking.examinedAt = new Date();
 
     await booking.save();

@@ -71,6 +71,7 @@ const state = useAsync(() => api.getPatients(), []);
                     </div>
 
                     {booking.time && <span className="badge">{fmtTime(booking.time)}</span>}
+                    {booking.visitType && <span className={`vt-badge ${booking.visitType}`}>{t(`visit_${booking.visitType}`)}</span>}
                     <span className={`badge ${st === 'done' ? 'ok' : st === 'wait' ? 'wn' : ''}`}>{t(`s_${st}`)}</span>
 
                     <button type="button" className="btn o s" onClick={() => nav(`/doctor/patient-file?p=${p.id}`)}>{t('btn_file')}</button>

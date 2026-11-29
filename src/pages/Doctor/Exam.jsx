@@ -12,6 +12,52 @@ import DrugPicker from './DrugPicker.jsx';
 import * as api from '../../api/doctor.js';
 import * as shared from '../../api/shared.js';
 
+// نوع الكشف: يُحدَّد تلقائياً من أيام إعادة الكشف في آخر كشف جديد، ويمكن للطبيب تغييره.
+// في الإعادة/المتابعة تُغلق خانتا أيام إعادة الكشف وفترة السماح.
+function VisitSection({ patientId, bookingId, visit, setVisit, followDays, setFollowDays, graceDays, setGraceDays }) {
+  const { t, num } = useI18n();
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let off = false;
+    setInfo(null);
+    api.getVisitType(patientId, bookingId)
+      .then((r) => { if (!off) { setInfo(r); setVisit(r.type === 'followup' ? 'followup' : 'new'); } })
+      .catch(() => { if (!off) setVisit('new'); });
+    return () => { off = true; };
+  }, [patientId, bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const locked = visit === 'followup';
+  return (
+    <>
+      <label>{t('visit_type')}</label>
+      <div className="chips">
+        {VISIT_TYPES.map((v) => (
+          <button type="button" key={v} className={`chip ${visit === v ? 'on' : ''}`} onClick={() => setVisit(v)}>{t(`visit_${v}`)}</button>
+        ))}
+      </div>
+      {info && (
+        <p className="sub" style={{ margin: '6px 0 0', fontSize: 13 }}>
+          {info.lastDate == null
+            ? t('vt_auto_first')
+            : info.type === 'followup'
+              ? t(info.inGrace ? 'vt_auto_follow_grace' : 'vt_auto_follow', { d: num(info.daysSince), w: num(info.windowDays), g: num(info.graceDays) })
+              : t('vt_auto_new', { d: num(info.daysSince), w: num(info.windowDays) })}
+        </p>
+      )}
+      <div className="inline" style={locked ? { opacity: 0.55 } : undefined}>
+        <div>
+          <label>{t('rx_follow_days')}</label>
+          <input type="number" min="1" max="365" dir="ltr" value={locked ? '' : followDays} disabled={locked} onChange={(e) => setFollowDays(e.target.value)} placeholder={locked ? '—' : undefined} />
+        </div>
+        <div>
+          <label>{t('rx_grace_days')}</label>
+          <input type="number" min="0" max="60" dir="ltr" value={locked ? '' : graceDays} disabled={locked} onChange={(e) => setGraceDays(e.target.value)} placeholder={locked ? '—' : t('rx_optional')} />
+        </div>
+      </div>
+      <p className="sub" style={{ margin: '4px 0 0', fontSize: 13 }}>{locked ? t('vt_locked_hint') : t('rx_follow_hint')}</p>
+    </>
+  );
+}
+
 export default function Exam() {
   const { t, L, lang, fmtDate } = useI18n();
   const { act, toast } = useToast();
@@ -148,8 +194,8 @@ export default function Exam() {
             duration: du,
           })),
           tests: picked,
-          followUpDays: followDays === '' ? undefined : Number(followDays),
-          graceDays: graceDays === '' ? undefined : Number(graceDays),
+          followUpDays: visit === 'followup' || followDays === '' ? undefined : Number(followDays),
+          graceDays: visit === 'followup' || graceDays === '' ? undefined : Number(graceDays),
         }),
       'saved_exam'
     );
@@ -181,7 +227,7 @@ export default function Exam() {
             .flatMap((p) =>
               (p.activeBookings?.length ? p.activeBookings : p.activeBooking ? [p.activeBooking] : []).map((b) => ({ ...p, activeBooking: b }))
             )
-            .filter((p) => queueOnly || p.activeBooking.date === todayStr)
+            .filter((p) => p.activeBooking.date === todayStr)
             .sort((a, b) => String(a.activeBooking.date + (a.activeBooking.time || '')).localeCompare(String(b.activeBooking.date + (b.activeBooking.time || ''))));
 
           if (!eligiblePatients.length) {
@@ -241,32 +287,16 @@ export default function Exam() {
                   ))}
                 </select>
 
-                <label>{t('visit_type')}</label>
-
-                <div className="chips">
-                  {VISIT_TYPES.map((v) => (
-                    <button
-                      type="button"
-                      key={v}
-                      className={`chip ${visit === v ? 'on' : ''}`}
-                      onClick={() => setVisit(v)}
-                    >
-                      {t(`visit_${v}`)}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inline">
-                  <div>
-                    <label>{t('rx_follow_days')}</label>
-                    <input type="number" min="1" max="365" dir="ltr" value={followDays} onChange={(e) => setFollowDays(e.target.value)} />
-                  </div>
-                  <div>
-                    <label>{t('rx_grace_days')}</label>
-                    <input type="number" min="0" max="60" dir="ltr" value={graceDays} onChange={(e) => setGraceDays(e.target.value)} placeholder={t('rx_optional')} />
-                  </div>
-                </div>
-                <p className="sub" style={{ margin: '4px 0 0', fontSize: 13 }}>{t('rx_follow_hint')}</p>
+                <VisitSection
+                  patientId={selectedPatient.id}
+                  bookingId={selectedPatient.activeBooking.id}
+                  visit={visit}
+                  setVisit={setVisit}
+                  followDays={followDays}
+                  setFollowDays={setFollowDays}
+                  graceDays={graceDays}
+                  setGraceDays={setGraceDays}
+                />
 
                 <label>{t('diagnosis')}</label>
 

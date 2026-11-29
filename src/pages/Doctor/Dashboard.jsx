@@ -129,6 +129,7 @@ function Today({ list, selectedDate, onDateChange }) {
             <small>{fmtTime(a.time)}</small>
           </div>
 
+          {a.visitType && <span className={`vt-badge ${a.visitType}`}>{t(`visit_${a.visitType}`)}</span>}
           <span className={`badge ${TONE[a.status] || ''}`}>
             {t(`s_${a.status}`)}
           </span>

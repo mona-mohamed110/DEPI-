@@ -20,10 +20,12 @@ import SymptomTriage from './pages/Patient/SymptomTriage.jsx';
 import Booking from './pages/Patient/Booking.jsx';
 import PtAppointments from './pages/Patient/Appointments.jsx';
 import Permissions from './pages/Patient/Permissions.jsx';
+import PtActivity from './pages/Patient/ActivityLog.jsx';
 import PtProfile from './pages/Patient/Profile.jsx';
 
 import DoctorLayout from './pages/Doctor/DoctorLayout.jsx';
 import DrDashboard from './pages/Doctor/Dashboard.jsx';
+import DrActivity from './pages/Doctor/ActivityLog.jsx';
 import DrPatients from './pages/Doctor/Patients.jsx';
 import PatientFile from './pages/Doctor/PatientFile.jsx';
 import Exam from './pages/Doctor/Exam.jsx';
@@ -37,12 +39,14 @@ import AddRequest from './pages/Lab/AddRequest.jsx';
 import RequestDetails from './pages/Lab/RequestDetails.jsx';
 import UploadResult from './pages/Lab/UploadResult.jsx';
 import ResultsLog from './pages/Lab/ResultsLog.jsx';
+import LabFiles from './pages/Lab/LabFiles.jsx';
 import LabProfile from './pages/Lab/LabProfile.jsx';
 
 import ReceptionLayout from './pages/reception/ReceptionLayout.jsx';
 import RcDashboard from './pages/reception/Dashboard.jsx';
 import RcAppointments from './pages/reception/Appointments.jsx';
 import RcPatients from './pages/reception/Patients.jsx';
+import RcRequests from './pages/reception/Requests.jsx';
 
 import AdminLayout from './pages/Admin/AdminLayout.jsx';
 import Monitoring from './pages/Admin/Monitoring.jsx';
@@ -80,6 +84,7 @@ export const router = createBrowserRouter([
           { path: 'triage', element: <SymptomTriage /> },
           { path: 'booking', element: <Booking /> },
           { path: 'appointments', element: <PtAppointments /> },
+          { path: 'activity', element: <PtActivity /> },
           { path: 'permissions', element: <Permissions /> },
           { path: 'profile', element: <PtProfile /> },
           { path: 'feedback', element: <FeedbackPage /> },
@@ -94,6 +99,7 @@ export const router = createBrowserRouter([
           { path: 'patients', element: <DrPatients /> },
           { path: 'patient-file', element: <PatientFile /> },
           { path: 'exam', element: <Exam /> },
+          { path: 'activity', element: <DrActivity /> },
           { path: 'schedule', element: <Schedule /> },
           { path: 'team', element: <Team /> },
           { path: 'professional', element: <Professional /> },
@@ -112,6 +118,7 @@ export const router = createBrowserRouter([
           { path: 'details/:id', element: <RequestDetails /> },
           { path: 'upload', element: <UploadResult /> },
           { path: 'upload/:id', element: <UploadResult /> },
+          { path: 'files', element: <LabFiles /> },
           { path: 'results', element: <ResultsLog /> },
           { path: 'settings/profile', element: <LabProfile /> },
           { path: 'settings/personal', element: <ProfilePage /> },
@@ -124,6 +131,7 @@ export const router = createBrowserRouter([
         path: '/reception', element: guard('reception', <ReceptionLayout />),
         children: [
           { index: true, element: <RcDashboard /> },
+          { path: 'requests', element: <RcRequests /> },
           { path: 'appointments', element: <RcAppointments /> },
           { path: 'patients', element: <RcPatients /> },
           { path: 'profile', element: <ProfilePage /> },

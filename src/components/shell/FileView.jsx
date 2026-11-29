@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BLOOD_TYPES, CHRONIC, TEST_CATALOG } from '../../config/catalog.js';
 import { useToast } from '../ui/Toast.jsx';
 import Icon from '../Icon.jsx';
@@ -15,7 +15,7 @@ const TONE = { normal: 'ok', low: 'wn', followup: 'dg' };
 // عرض الملف الطبي بالكامل للقراءة فقط (من غير أي خانات تعديل أو إضافة) — بيستخدمه الدكتور
 export default function FileView({ file, onSave, edit, onEditRx }) {
   const { t, L, num, fmtDate, lang } = useI18n();
-  const { act } = useToast();
+  const { act, toast } = useToast();
   const [f, setF] = useState(null);
   const startEdit = () => setF({ birthDate: file.info?.birthDate || '', blood: file.info?.blood || '', height: file.info?.height || '', weight: file.info?.weight || '', chronicIds: file.chronicIds || [], chronicOther: (file.chronicOther || []).join('، ') });
   const toggle = (id) => setF((x) => ({ ...x, chronicIds: x.chronicIds.includes(id) ? x.chronicIds.filter((c) => c !== id) : [...x.chronicIds, id] }));
@@ -29,7 +29,20 @@ export default function FileView({ file, onSave, edit, onEditRx }) {
     setXf((x) => ({ ...x, items: [...x.items, { name: nd.drug.commercial_name_en, dose: nd.dose.trim(), duration: nd.duration.trim() }] }));
     setNd({ drug: null, dose: '', duration: '' });
   };
-  const latestRx = file.prescriptions.find((r) => r.editable);
+  // نافذة تعديل آخر روشتة: 5 دقائق من حفظ الكشف ثم يُغلق الخيار
+  const rxWin = file.prescriptions.find((r) => r.editable);
+  const deadline = useMemo(() => (rxWin ? Date.now() + (rxWin.editLeftMs || 0) : 0), [file]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => { setNowTick(Date.now()); }, [deadline]);
+  const leftMs = Math.max(0, deadline - nowTick);
+  useEffect(() => {
+    if (leftMs <= 0) return undefined;
+    const h = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(h);
+  }, [leftMs > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (leftMs <= 0 && xf) { setXf(null); toast(t('fv_edit_closed')); } }, [leftMs <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const latestRx = leftMs > 0 ? rxWin : null;
+  const leftLabel = `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, '0')}`;
   const startRx = (rx) => setXf({ id: rx.id, diagnosis: rx.diagnosis || '', items: (rx.items || []).map((m) => ({ ...m })), tests: (rx.tests || []).map((x) => ({ ...x })), followUpDays: rx.followUpDays || '', graceDays: rx.graceDays || '' });
   const setItem = (i, k, v) => setXf((x) => ({ ...x, items: x.items.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const addTest = () => {
@@ -142,8 +155,8 @@ export default function FileView({ file, onSave, edit, onEditRx }) {
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>{t('fv_rx')}{latestRx && onEditRx && !xf && <button type="button" className="btn s" onClick={() => startRx(latestRx)}><Icon name="edit" size={15} />{t('fv_edit_rx_title')}</button>}</h2>
-        {file.prescriptions.length === 0 ? <div className="state">{t('fv_no_rx')}</div> : <div className="rx-grid">{file.prescriptions.map((rx) => <RxCard key={rx.id} rx={rx}>{rx.editable && onEditRx && <button type="button" className="btn s o" onClick={() => startRx(rx)}>{t('fv_edit_rx')}</button>}</RxCard>)}</div>}
+        <h2 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>{t('fv_rx')}{latestRx && onEditRx && !xf && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><small className="sub" dir="ltr">{t('fv_edit_left', { t: leftLabel })}</small><button type="button" className="btn s" onClick={() => startRx(latestRx)}><Icon name="edit" size={15} />{t('fv_edit_rx_title')}</button></span>}</h2>
+        {file.prescriptions.length === 0 ? <div className="state">{t('fv_no_rx')}</div> : <div className="rx-grid">{file.prescriptions.map((rx) => <RxCard key={rx.id} rx={rx}>{rx.editable && leftMs > 0 && onEditRx && <button type="button" className="btn s o" onClick={() => startRx(rx)}>{t('fv_edit_rx')}</button>}</RxCard>)}</div>}
         {xf && onEditRx && (
           <form onSubmit={saveRx} className="rx-edit">
             <h3>{t('fv_edit_rx_title')}</h3>

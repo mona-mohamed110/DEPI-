@@ -21,10 +21,24 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 const { placeView } = require("../utils/placeView");
 const { claimOrphans } = require("../utils/labLink");
 const { ratingsFor } = require("../utils/ratings");
+const { patientActivity } = require("../utils/patientLog");
+const PatientLog = require("../models/PatientLog");
 
 const router = express.Router();
 
 router.use(requireAuth, requireRole("patient"));
+router.use(patientActivity);
+
+// سجل نشاط المريض (آخر 500 إجراء)
+router.get("/activity", async (req, res) => {
+  try {
+    const rows = await PatientLog.find({ patientId: req.user._id }).sort({ createdAt: -1 }).limit(500).lean();
+    res.json(rows.map((r) => ({ id: String(r._id), action: r.action, detail: r.detail, at: r.createdAt })));
+  } catch (error) {
+    console.error("Patient activity error:", error);
+    res.status(500).json({ code: "server_error" });
+  }
+});
 
 // تاريخ اليوم بتوقيت القاهرة (YYYY-MM-DD)
 function cairoToday() {
@@ -59,16 +73,16 @@ function bookingRow(booking) {
     rejectReason: booking.rejectReason || "",
     // التعديل متاح للمريض قبل موافقة موظف الاستقبال فقط
     editable: booking.kind === "doctor" && booking.status === "pending" && !booking.cancelRequested,
-    editRequest: booking.editReqDate ? { date: booking.editReqDate, time: booking.editReqTime } : null,
-    editDeclined: !!booking.editDeclined,
+    editRequest: booking.editReqDate && ["pending", "confirmed"].includes(booking.status) ? { date: booking.editReqDate, time: booking.editReqTime } : null,
+    editDeclined: !!booking.editDeclined && ["pending", "confirmed"].includes(booking.status),
     canRequestEdit:
       booking.kind === "doctor" &&
       booking.status === "confirmed" &&
       !booking.cancelRequested &&
       !booking.editReqDate &&
       booking.date >= cairoToday(),
-    cancelRequested: !!booking.cancelRequested,
-    cancelDeclined: !!booking.cancelDeclined,
+    cancelRequested: !!booking.cancelRequested && ["pending", "confirmed"].includes(booking.status),
+    cancelDeclined: !!booking.cancelDeclined && ["pending", "confirmed"].includes(booking.status),
     rejectNew: booking.status === "rejected" && booking.rejectSeen === false,
   };
 }
@@ -401,7 +415,7 @@ router.post("/appointments/:id/edit-request", async (req, res) => {
 router.delete("/appointments/:id/edit-request", async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ code: "not_found" });
-    const booking = await Booking.findOne({ _id: req.params.id, patientId: req.user._id, kind: "doctor", status: "confirmed" });
+    const booking = await Booking.findOne({ _id: req.params.id, patientId: req.user._id, kind: "doctor" });
     if (!booking) return res.status(404).json({ code: "not_found" });
     booking.editReqDate = "";
     booking.editReqTime = "";
@@ -462,14 +476,11 @@ router.get("/dashboard", async (req, res) => {
   try {
     const patientId = req.user._id;
 
-    const now = new Date();
-    const today = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0"),
-    ].join("-");
+    const today = cairoToday();
+    // الساعة الآن بتوقيت القاهرة (HH:MM) لاستبعاد مواعيد اليوم التي فات وقتها
+    const nowHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
 
-    const [bookings, results, permCount, rxCount, latestRx] =
+    const [bookingsRaw, results, permCount, rxCount, latestRx] =
       await Promise.all([
         Booking.find({
           patientId,
@@ -478,7 +489,7 @@ router.get("/dashboard", async (req, res) => {
         })
           .populate("providerId", "name extra specialty")
           .sort({ date: 1, time: 1 })
-          .limit(5),
+          .limit(30),
 
         LabResult.find({ patientId })
           .sort({ createdAt: -1 })
@@ -500,6 +511,9 @@ router.get("/dashboard", async (req, res) => {
           .lean(),
       ]);
 
+    const bookings = bookingsRaw
+      .filter((b) => b.date > today || String(b.time || "").padStart(5, "0") >= nowHM)
+      .slice(0, 5);
     const next = bookings[0] || null;
 
     return res.json({
@@ -566,6 +580,7 @@ router.get("/results", async (req, res) => {
         source: item.labId?.name || "المعمل",
         date: item.createdAt,
         status: item.status || "normal",
+        editHistory: (item.editHistory || []).map((e) => ({ at: e.at, changes: e.changes || [] })),
         fileUrl: `/api/patient/results/${item._id}/file`,
       }))
     );

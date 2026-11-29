@@ -78,3 +78,14 @@ body { margin: 0; }
 .app-root .wc-d.today{border-color:var(--bd);font-weight:700}
 .app-root .wc-d.on{background:var(--pr);border-color:var(--pr);color:var(--pr-ink,#fff)}
 .app-root .wc-d:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+
+/* تقويم بنقاط الأيام (DotCalendar) */
+.app-root .apc{width:100%}
+.app-root .apc .wc-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.app-root .apc .wc-h{font-size:10.5px;padding:4px 0 6px;white-space:nowrap;overflow:hidden}
+.app-root .apc .wc-d{aspect-ratio:auto;height:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px;min-width:0;position:relative}
+.app-root .apc .wc-nav b{font-size:15px}
+.app-root .apc-d.has{font-weight:700;background:var(--pr2)}
+.app-root .apc-d.on{background:var(--pr)}
+.app-root .apc-dot{position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--pr)}
+.app-root .apc-d.on .apc-dot{background:var(--pr-ink,#fff)}

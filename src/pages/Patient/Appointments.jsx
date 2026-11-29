@@ -10,6 +10,7 @@ import { usePatient } from './PatientContext.jsx';
 import * as api from '../../api/patient.js';
 
 const ST = { cancelled: ['dg', 'ap_st_cancelled'], confirmed: ['ok', 'ap_confirmed'], pending: ['wn', 'ap_pending'], rejected: ['dg', 'ap_rejected'], done: ['', 'ap_done'] };
+const pad2 = (n) => String(n).padStart(2, '0');
 const TABS = ['upcoming', 'all', 'pending', 'confirmed', 'done', 'rejected', 'cancelled'];
 
 export default function Appointments() {
@@ -36,7 +37,8 @@ export default function Appointments() {
   const [q, setQ] = useState('');
   const [day, setDay] = useState('');
 
-  const isUpcoming = (a) => ['pending', 'confirmed'].includes(a.status) && a.date >= todayKey;
+  const nowHM = `${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`;
+  const isUpcoming = (a) => ['pending', 'confirmed'].includes(a.status) && (a.date > todayKey || (a.date === todayKey && String(a.time || '').padStart(5, '0') >= nowHM));
   const byTab = (a, k) => (k === 'all' ? true : k === 'upcoming' ? isUpcoming(a) : a.status === k);
   const byKind = (a) => kind === 'all' || a.kind === kind;
   const needle = q.trim().toLowerCase();
