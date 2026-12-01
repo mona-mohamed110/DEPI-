@@ -79,8 +79,8 @@
 .app-root.lab-app[dir="ltr"] .main > *{direction:ltr;margin-left:0;margin-right:auto}
 .app-root.lab-app .sub{color:var(--mu);margin:0 0 22px}
 .app-root.lab-app .grid{display:grid;gap:16px}
-.app-root.lab-app .g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.app-root.lab-app .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.app-root.lab-app .g4{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.app-root.lab-app .g2{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 .app-root.lab-app .narrow{max-width:90%}
 .app-root.lab-app .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
 .app-root.lab-app .stat{display:flex;flex-direction:column;gap:4px}
@@ -224,13 +224,13 @@
 .app-root.lab-app .link-btn{background:none;border:0;color:var(--pr);cursor:pointer;font:inherit;padding:0}
 .app-root.lab-app .wide{width:100%}
 .app-root.lab-app .hide{display:none}
-.app-root.lab-app .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.app-root.lab-app .g3{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
 .app-root.lab-app .act-group{display:flex;gap:6px;flex-wrap:wrap}
 .app-root.lab-app .file-chip{display:inline-flex;align-items:center;gap:8px}
 .app-root.lab-app a.card{color:inherit;text-decoration:none}
 .app-root.lab-app a.card:hover{border-color:var(--pr)}
 .app-root.lab-app a.btn{text-decoration:none}
-.app-root.lab-app .rx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.app-root.lab-app .rx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px}
 .app-root.lab-app .rx-card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .app-root.lab-app .rx-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .app-root.lab-app .rx-head .m{flex:1;min-width:160px}
@@ -242,7 +242,7 @@
 @media (max-width:560px){.app-root.lab-app .rx-item{grid-template-columns:1fr}}
 .app-root.lab-app .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .app-root.lab-app .card-head h2{margin:0}
-.app-root.lab-app .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px}
+.app-root.lab-app .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 24px}
 .app-root.lab-app .info-grid .row{border:0;padding:8px 0}
 .app-root.lab-app .err-text{color:var(--dg);font-size:13px}
 .app-root.lab-app .pw{position:relative}

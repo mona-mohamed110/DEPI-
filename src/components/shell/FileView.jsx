@@ -99,7 +99,7 @@ export default function FileView({ file, onSave, edit, onEditRx }) {
   return (
     <div className="fv">
       <div className="card">
-        <h2>{t('fv_personal')} {file.editable && onSave ? <span className="badge">{t('fv_edit_hint')}</span> : <span className="badge mu">{t('fv_readonly')}</span>}</h2>
+        <h2>{t('fv_personal')} {file.editable && onSave ? <span className="badge" style={{ whiteSpace: 'normal', display: 'inline-block', maxWidth: '100%', lineHeight: 1.6, textAlign: 'start', verticalAlign: 'middle' }}>{t('fv_edit_hint')}</span> : <span className="badge mu">{t('fv_readonly')}</span>}</h2>
         {f && file.editable && onSave ? (
           <form onSubmit={save}>
             <div className="info-grid">

@@ -4,7 +4,6 @@ import { useLab } from "./LabContext.jsx";
 import * as api from "../../api/lab.js";
 const { fileType, openResultFile } = api;
 import Icon from "../../components/Icon.jsx";
-import ConfirmForm from "../../components/ui/ConfirmForm.jsx";
 
 /* ---------- الصفحة ---------- */
 export default function LabFiles() {
@@ -16,9 +15,19 @@ export default function LabFiles() {
   const [dates, setDates] = useState([]);
   const [rows, setRows] = useState([]);
   const [edit, setEdit] = useState(null); // { id, status, notes, remove: [], files: [] }
-  const [del, setDel] = useState(null);
   const [busy, setBusy] = useState(false);
-  const startEdit = (q) => { setDel(null); setEdit({ id: q.id, status: q.resultStatus || "normal", notes: q.notes || "", remove: [], files: [], names: q.files || [] }); };
+  // مهلة التعديل (٥ دقائق من الرفع): نحسب المتبقي من وقت وصول البيانات ونحدّثه كل ثانية
+  const [stamp, setStamp] = useState(Date.now());
+  const [, tick] = useState(0);
+  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(id); }, []);
+  const leftOf = (q) => Math.max(0, (q.editLeftMs || 0) - (Date.now() - stamp));
+  useEffect(() => {
+    if (!edit) return;
+    const q = rows.find((x) => x.id === edit.id);
+    if (q && leftOf(q) <= 0) { setEdit(null); toast(t("err_result_edit_closed")); }
+  });
+  const mmss = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const startEdit = (q) => { setEdit({ id: q.id, status: q.resultStatus || "normal", notes: q.notes || "", remove: [], files: [], names: q.files || [] }); };
   const keptCount = edit ? edit.names.length - edit.remove.length + edit.files.length : 0;
   const saveEdit = async () => {
     if (!edit || keptCount < 1) return toast(t("lr_keep_one"));
@@ -26,12 +35,6 @@ export default function LabFiles() {
     const r = await act(() => api.editResult(edit.id, { files: edit.files, notes: edit.notes, status: edit.status, remove: edit.remove }), "lr_saved");
     setBusy(false);
     if (r) { setEdit(null); refresh(); }
-  };
-  const doDelete = async (id) => {
-    setBusy(true);
-    const ok = await act(() => api.deleteResult(id), "lr_deleted");
-    setBusy(false);
-    if (ok) { setDel(null); setRows((l) => l.filter((x) => x.id !== id)); refresh(); }
   };
 
   // الأيام المحفوظة في الداتا (الأيام اللي فيها نتايج بس هي اللي تتفعل في التقويم)
@@ -41,7 +44,7 @@ export default function LabFiles() {
   useEffect(() => {
     let off = false;
     const h = setTimeout(() => {
-      api.getResults({ name, date: day }).then((r) => !off && setRows(r)).catch(() => toast(t("error")));
+      api.getResults({ name, date: day }).then((r) => { if (!off) { setStamp(Date.now()); setRows(r); } }).catch(() => toast(t("error")));
     }, 250);
     return () => { off = true; clearTimeout(h); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,8 +91,12 @@ export default function LabFiles() {
                     )}
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button type="button" className="btn s o" onClick={() => startEdit(q)}><Icon name="edit" size={14} />{t("lr_edit")}</button>{" "}
-                    <button type="button" className="btn s o dg" onClick={() => { setEdit(null); setDel(q.id); }}><Icon name="x" size={14} />{t("lr_delete")}</button>
+                    {leftOf(q) > 0 ? (
+                      <>
+                        <button type="button" className="btn s o" onClick={() => startEdit(q)}><Icon name="edit" size={14} />{t("lr_edit")}</button>{" "}
+                        <small className="sub" dir="ltr" style={{ display: "block", margin: "4px 0" }}>{t("lf_edit_left", { t: mmss(leftOf(q)) })}</small>
+                      </>
+                    ) : <small className="sub" style={{ display: "block", margin: "0 0 6px", whiteSpace: "normal" }}>{t("lf_edit_closed")}</small>}
                   </td>
                 </tr>
                 {hist === q.id && (
@@ -105,7 +112,6 @@ export default function LabFiles() {
                     </div>
                   </td></tr>
                 )}
-                {del === q.id && <tr><td colSpan={7}><ConfirmForm message={t("lr_del_q", { name: q.name })} confirmLabel={t("lr_delete")} busy={busy} onConfirm={() => doDelete(q.id)} onCancel={() => setDel(null)} /></td></tr>}
                 {edit?.id === q.id && (
                   <tr><td colSpan={7}>
                     <div className="card" style={{ background: "var(--pr2)" }}>

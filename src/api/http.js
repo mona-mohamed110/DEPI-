@@ -85,7 +85,9 @@ export async function request(path, { method = 'GET', body, query, form } = {}) 
       window.dispatchEvent(new Event('shefaa:unauthorized'));
     }
 
-    throw new ApiError(res.status, data?.code, data?.message);
+    const apiErr = new ApiError(res.status, data?.code, data?.message);
+    apiErr.data = data;
+    throw apiErr;
   }
 
   return data;

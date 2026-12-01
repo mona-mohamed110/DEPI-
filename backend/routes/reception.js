@@ -12,6 +12,7 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 const sendEmail = require("../utils/sendEmail");
 const { cairoDay, dayDiff, followUpWindow, visitInfo } = require("../utils/visit");
 const { logReception } = require("../utils/receptionLog");
+const { notifyPatient } = require("../utils/notify");
 const ReceptionLog = require("../models/ReceptionLog");
 
 const router = express.Router();
@@ -295,6 +296,11 @@ router.post("/requests/:id/accept", async function (req, res) {
       .populate("patientId", "name phone")
       .populate("providerId", "name");
 
+    await notifyPatient(booking.patientId, "booking_accepted", booking._id, {
+      doctor: populated.providerId && populated.providerId.name,
+      date: booking.date,
+      time: booking.time,
+    });
     await logReception(req, "accept", booking.patientId, `${booking.date} ${booking.time}`);
     res.json((await addVisit(req.doctorId, [populated], [requestRow(populated)]))[0]);
   } catch (error) {
@@ -354,6 +360,15 @@ router.post("/requests/:id/reject", async function (req, res) {
       console.error("Reject notify email error:", mailError.message || mailError);
     }
 
+    {
+      const doc = await User.findById(booking.providerId).select("name");
+      await notifyPatient(booking.patientId, "booking_rejected", booking._id, {
+        doctor: doc && doc.name,
+        date: booking.date,
+        time: booking.time,
+        reason: booking.rejectReason,
+      });
+    }
     await logReception(req, "reject", booking.patientId, `${booking.date} ${booking.time}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {
@@ -424,6 +439,14 @@ router.post("/cancel-requests/:id/:decision", async function (req, res) {
       console.error("Cancel decision email error:", mailError.message || mailError);
     }
 
+    {
+      const doc = await User.findById(booking.providerId).select("name");
+      await notifyPatient(booking.patientId, decision === "approve" ? "cancel_approved" : "cancel_declined", booking._id, {
+        doctor: doc && doc.name,
+        date: booking.date,
+        time: booking.time,
+      });
+    }
     await logReception(req, decision === "approve" ? "cancel_approve" : "cancel_decline", booking.patientId, `${booking.date} ${booking.time}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {
@@ -516,6 +539,16 @@ router.post("/edit-requests/:id/:decision", async function (req, res) {
       console.error("Edit decision email error:", mailError.message || mailError);
     }
 
+    {
+      const doc = await User.findById(booking.providerId).select("name");
+      await notifyPatient(booking.patientId, decision === "approve" ? "edit_approved" : "edit_declined", booking._id, {
+        doctor: doc && doc.name,
+        date: oldDate,
+        time: oldTime,
+        newDate,
+        newTime,
+      });
+    }
     await logReception(req, decision === "approve" ? "edit_approve" : "edit_decline", booking.patientId, `${oldDate} ${oldTime} ← ${newDate} ${newTime}`);
     res.json({ ok: true, id: String(booking._id) });
   } catch (error) {

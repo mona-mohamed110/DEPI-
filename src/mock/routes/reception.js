@@ -21,7 +21,7 @@ r.post('/reception/requests/:id/accept', (ctx) => {
 });
 r.post('/reception/requests/:id/reject', (ctx) => { const b = findB(ctx); if (b.status !== 'pending') fail(400, 'invalid_data'); b.status = 'rejected'; save(); return { id: b.id }; });
 
-r.get('/reception/queue', (ctx) => { need(ctx); const t = todayKey(); return mineAll(ctx).filter((b) => ['confirmed', 'done'].includes(b.status) && b.date === t).sort((a, b) => a.time.localeCompare(b.time)).map((b) => view(ctx, b)); });
+r.get('/reception/queue', (ctx) => { need(ctx); const t = todayKey(); const rows = mineAll(ctx).filter((b) => ['confirmed', 'done'].includes(b.status) && b.date === t).sort((a, b) => a.time.localeCompare(b.time)).map((b) => view(ctx, b)); return { date: t, today: t, readOnly: false, rows }; });
 r.patch('/reception/queue/:id', (ctx) => {
   const b = findB(ctx);
   if (!['not-arrived', 'arrived', 'in-exam', 'ended'].includes(ctx.body.status)) fail(400, 'invalid_data');

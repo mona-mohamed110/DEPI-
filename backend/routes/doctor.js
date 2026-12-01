@@ -17,6 +17,7 @@ const { specialtyView, CHRONIC } = require("../data/catalog");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { visitInfo, cairoDay, followUpWindow } = require("../utils/visit");
 const { doctorActivity } = require("../utils/doctorLog");
+const { sendStored, removeStored, getFile } = require("../utils/files");
 const DoctorLog = require("../models/DoctorLog");
 
 // مدة السماح بتعديل آخر روشتة بعد حفظها من صفحة الكشف
@@ -610,12 +611,8 @@ async function managedPatientOr403(req, res) {
   return patient;
 }
 
-const UPLOADS_DIR = path.resolve(__dirname, "../uploads");
 function removeUpload(rel) {
-  try {
-    const p = path.resolve(__dirname, "..", rel || "");
-    if (rel && p.startsWith(UPLOADS_DIR + path.sep)) fs.unlink(p, () => {});
-  } catch (e) { /* ignore */ }
+  removeStored(rel);
 }
 
 function historyBody(b) {
@@ -1012,20 +1009,12 @@ router.get(
         return res.status(404).json({ code: "not_found" });
       }
 
-      const uploadsDir = path.resolve(__dirname, "../uploads");
-      const filePath = path.resolve(__dirname, "..", result.filePath);
-
-      if (
-        !filePath.startsWith(uploadsDir + path.sep) ||
-        !fs.existsSync(filePath)
-      ) {
+      if (!(await sendStored(res, result.filePath, result.fileType))) {
         return res.status(404).json({ code: "file_not_found" });
       }
 
       logAccess(patientId, req.user, "viewed_file");
-
-      if (result.fileType) res.type(result.fileType);
-      return res.sendFile(filePath);
+      return;
     } catch (error) {
       console.error("Doctor result file error:", error);
       return res.status(500).json({ code: "server_error" });
@@ -1066,22 +1055,10 @@ router.get(
         return res.status(404).json({ code: "not_found" });
       }
 
-      const uploadsDir = path.resolve(__dirname, "../uploads");
-
-      const filePath = path.resolve(
-        __dirname,
-        "..",
-        report.filePath
-      );
-
-      if (
-        !filePath.startsWith(uploadsDir + path.sep) ||
-        !fs.existsSync(filePath)
-      ) {
+      if (!(await sendStored(res, report.filePath, report.fileType))) {
         return res.status(404).json({ code: "file_not_found" });
       }
-
-      return res.sendFile(filePath);
+      return;
     } catch (error) {
       console.error("Doctor report file error:", error);
       return res.status(500).json({ code: "server_error" });
@@ -1309,18 +1286,11 @@ router.get("/professional", async (req, res) => {
     let licenseFile = null;
 
     if (doctor.certificate) {
-      const uploadsDir = path.resolve(__dirname, "../uploads");
-      const filePath = path.resolve(
-        uploadsDir,
-        path.basename(doctor.certificate)
-      );
+      const stored = await getFile(doctor.certificate);
 
-      if (
-        filePath.startsWith(uploadsDir + path.sep) &&
-        fs.existsSync(filePath)
-      ) {
+      if (stored) {
         const mimeType = doctor.certificateType || "application/pdf";
-        const data = fs.readFileSync(filePath).toString("base64");
+        const data = stored.data.toString("base64");
 
         licenseFile = {
           name: doctor.certificateName || "license",
@@ -1395,9 +1365,7 @@ router.post("/license-file", uploadCertificate, async (req, res) => {
     const doctor = await User.findById(req.user._id);
 
     if (!doctor) {
-      if (req.file.path && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
+      await removeStored(req.file.filename);
 
       return res.status(404).json({ code: "not_found" });
     }
@@ -1413,22 +1381,12 @@ router.post("/license-file", uploadCertificate, async (req, res) => {
 
     // Delete old file only after the new file is saved successfully
     if (oldCertificate) {
-      const uploadsDir = path.resolve(__dirname, "../uploads");
-      const oldPath = path.resolve(
-        uploadsDir,
-        path.basename(oldCertificate)
-      );
-
-      if (
-        oldPath.startsWith(uploadsDir + path.sep) &&
-        fs.existsSync(oldPath) &&
-        oldPath !== path.resolve(req.file.path)
-      ) {
-        fs.unlinkSync(oldPath);
+      if (path.basename(oldCertificate) !== req.file.filename) {
+        await removeStored(oldCertificate);
       }
     }
 
-    const data = fs.readFileSync(req.file.path).toString("base64");
+    const data = req.file.buffer.toString("base64");
 
     return res.json({
       license: doctor.license || "",
@@ -1448,12 +1406,8 @@ router.post("/license-file", uploadCertificate, async (req, res) => {
     console.error("Upload license error:", error);
 
     // Delete the new file only if it was not saved as the doctor's certificate
-    if (
-      !savedNewFile &&
-      req.file?.path &&
-      fs.existsSync(req.file.path)
-    ) {
-      fs.unlinkSync(req.file.path);
+    if (!savedNewFile && req.file?.filename) {
+      await removeStored(req.file.filename);
     }
 
     return res.status(500).json({ code: "server_error" });
@@ -1470,18 +1424,7 @@ router.delete("/license-file", async (req, res) => {
     }
 
     if (doctor.certificate) {
-      const uploadsDir = path.resolve(__dirname, "../uploads");
-      const filePath = path.resolve(
-        uploadsDir,
-        path.basename(doctor.certificate)
-      );
-
-      if (
-        filePath.startsWith(uploadsDir + path.sep) &&
-        fs.existsSync(filePath)
-      ) {
-        fs.unlinkSync(filePath);
-      }
+      await removeStored(doctor.certificate);
     }
 
     doctor.certificate = "";

@@ -1,27 +1,16 @@
 const multer = require("multer");
 const path = require("path");
-const fs = require("fs");
 const crypto = require("crypto");
 
-const uploadsDir = path.join(__dirname, "..", "uploads");
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir);
-}
+const { saveFiles } = require("../utils/files");
 
 const allowedExts = [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".dcm"];
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadsDir);
-  },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, crypto.randomBytes(16).toString("hex") + ext);
-  },
-});
+// Vercel يرفض الطلبات الأكبر من 4.5MB، لذلك الحد 4MB لكل ملف
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 4 * 1024 * 1024 },
   fileFilter: function (req, file, cb) {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!allowedExts.includes(ext)) {
@@ -35,6 +24,21 @@ const upload = multer({
 
 const single = upload.single("files");
 
+// نعطي كل ملف اسماً عشوائياً ونحفظه في قاعدة البيانات
+async function storeUploaded(req, res, next) {
+  try {
+    const list = req.file ? [req.file] : req.files || [];
+    list.forEach((f) => {
+      f.filename = crypto.randomBytes(16).toString("hex") + path.extname(f.originalname).toLowerCase();
+    });
+    await saveFiles(list);
+    return next();
+  } catch (e) {
+    console.error("Store upload error:", e);
+    return sendErr(res, "invalid_data");
+  }
+}
+
 function sendErr(res, code) {
   return res.status(400).json({ code: code, message: code });
 }
@@ -46,7 +50,7 @@ function uploadCertificate(req, res, next) {
   }
   single(req, res, function (err) {
     if (!err) {
-      return next();
+      return storeUploaded(req, res, next);
     }
     if (err.code === "LIMIT_FILE_SIZE") {
       return sendErr(res, "file_too_big");
@@ -64,7 +68,7 @@ function uploadMultiple(req, res, next) {
 
   upload.array("files", 10)(req, res, function (err) {
     if (!err) {
-      return next();
+      return storeUploaded(req, res, next);
     }
 
     if (err.code === "LIMIT_FILE_SIZE") {

@@ -174,7 +174,7 @@ export default function Dashboard() {
 
   return (
     <section>
-      <h1>{t('greeting', { name: L(user.name) })}</h1>
+      <h1>{t(((h) => (h < 12 ? 'greeting' : h < 18 ? 'greeting_pm' : 'greeting_eve'))(new Date().getHours()), { name: L(user.name).replace(/^\s*(دكتور|د\.?|dr\.?)\s+/i, '') })}</h1>
       <p className="sub">{t('dash_sub')}</p>
 
       <Async state={state}>

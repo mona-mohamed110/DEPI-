@@ -1,6 +1,6 @@
 /* عناصر الواجهة المشتركة: كروت، أزرار، حقول، مفتاح، توست */
 .patient .grid { display: grid; gap: 14px; }
-.patient .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.patient .g2 { grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); }
 .patient .card { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
 .patient .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--bd); }
 .patient .row:last-child { border: 0; }

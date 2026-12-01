@@ -1,5 +1,6 @@
 
 const ApiRequestStat = require("../models/ApiRequestStat");
+const { beforeEnd } = require("../utils/pending");
 
 function getDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -18,10 +19,10 @@ function trackApiRequests(req, res, next) {
     return next();
   }
 
-  res.once("finish", () => {
+  beforeEnd(() => {
     const date = getDateKey();
 
-    ApiRequestStat.updateOne(
+    return ApiRequestStat.updateOne(
       { date },
       { $inc: { count: 1 } },
       { upsert: true }

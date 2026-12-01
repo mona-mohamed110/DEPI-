@@ -1,6 +1,14 @@
 const AdminLog = require("../models/AdminLog");
 
 // تسجيل إجراء في لوحة التحكم (لا يوقف الطلب عند الفشل)
+// عنوان الزائر الحقيقي (خلف Vercel يأتي في x-forwarded-for)
+function clientIp(req) {
+  if (!req) return "";
+  const xf = req.headers && req.headers["x-forwarded-for"];
+  const raw = (xf ? String(xf).split(",")[0] : req.ip || "").trim();
+  return raw.replace(/^::ffff:/, "");
+}
+
 async function logAdmin(req, action, target = "", detail = "", userOverride) {
   try {
     const u = userOverride || req.user;
@@ -13,7 +21,7 @@ async function logAdmin(req, action, target = "", detail = "", userOverride) {
       action,
       target: String(target || "").slice(0, 200),
       detail: String(detail || "").slice(0, 400),
-      ip: String((req && (req.ip || (req.headers && req.headers["x-forwarded-for"]))) || "").slice(0, 60),
+      ip: clientIp(req).slice(0, 60),
     });
   } catch (e) {
     console.error("Admin log error:", e.message || e);

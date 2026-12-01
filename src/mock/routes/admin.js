@@ -2,6 +2,7 @@ import { r, fail } from '../router.js';
 import { save } from '../db.js';
 import { clean } from '../../api/security.js';
 
+r.get('/admin/access', () => ({ sub: false, perms: ['monitoring', 'licenses', 'accounts', 'messages', 'reviews'] }));
 r.get('/admin/monitoring', ({ db }) => {
   const all = [...db.users, ...db.extraAccounts];
   const n = (role) => all.filter((u) => u.role === role).length;

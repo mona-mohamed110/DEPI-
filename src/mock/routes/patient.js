@@ -142,3 +142,18 @@ r.del('/patient/permissions/active', (ctx) => {
   pm.active = []; save(); return null;
 });
 r.get('/patient/permissions/log', (ctx) => [...P(ctx).permissions.log].sort(byDate('at')));
+
+// ===== إشعارات المريض (بيانات تجريبية) =====
+const NOTIFS = [
+  { id: 'n1', type: 'booking_accepted', data: { doctor: 'د. أحمد سمير', date: '2026-12-01', time: '10:30 ص' }, read: false, ago: 12 * 60000 },
+  { id: 'n2', type: 'edit_approved', data: { doctor: 'د. سارة علي', date: '2026-12-02', time: '4:00 م', newDate: '2026-12-03', newTime: '5:00 م' }, read: false, ago: 3 * 3600000 },
+  { id: 'n3', type: 'booking_rejected', data: { doctor: 'د. أحمد سمير', date: '2026-11-28', time: '1:00 م', reason: 'الموعد غير متاح، اختر وقتاً آخر' }, read: true, ago: 2 * 86400000 },
+];
+r.get('/patient/notifications', () => ({
+  unread: NOTIFS.filter((n) => !n.read).length,
+  items: NOTIFS.map((n) => ({ ...n, createdAt: new Date(Date.now() - n.ago).toISOString() })),
+}));
+r.post('/patient/notifications/read', ({ body }) => {
+  NOTIFS.forEach((n) => { if (!body?.id || body.id === n.id) n.read = true; });
+  return { ok: true };
+});

@@ -49,7 +49,8 @@ r.get('/lab/results', (ctx) => {
   return LB(ctx).requests.filter((x) => x.status === 'done')
     .filter((x) => !name || x.name.toLowerCase().includes(name) || x.test.toLowerCase().includes(name))
     .filter((x) => !date || dayKey(x.uploadedAt) === date)
-    .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+    .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))
+    .map((x) => ({ ...x, editLeftMs: Math.max(0, 5 * 60000 - (Date.now() - new Date(x.uploadedAt).getTime())) }));
 });
 r.get('/lab/results/dates', (ctx) => [...new Set(LB(ctx).requests.filter((x) => x.status === 'done').map((x) => dayKey(x.uploadedAt)))].sort().reverse());
 r.get('/lab/profile', (ctx) => LB(ctx).profile);

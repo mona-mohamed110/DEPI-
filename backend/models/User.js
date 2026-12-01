@@ -61,6 +61,8 @@ const userSchema = new mongoose.Schema(
     },
 
     licenseReason: { type: String, default: "" },
+    // ملاحظة يكتبها الطبيب/المعمل للأدمن عند إعادة إرسال البيانات بعد الرفض
+    licenseNote: { type: String, default: "" },
     licenseBy: { type: String, default: "" },
     licenseSentAt: { type: Date },
 

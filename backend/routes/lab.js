@@ -13,6 +13,7 @@ const { TEST_CATALOG } = require("../data/catalog");
 const { logAccess } = require("../utils/accessLog");
 const { findPatientByPhone } = require("../utils/labLink");
 const { logLab } = require("../utils/labLog");
+const { sendStored, removeStored } = require("../utils/files");
 const LabLog = require("../models/LabLog");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { uploadMultiple } = require("../middleware/upload");
@@ -22,6 +23,13 @@ const router = express.Router();
 router.use(requireAuth, requireRole("lab"));
 
 // تجهيز شكل الطلب للواجهة
+// التعديل على النتيجة متاح ٥ دقائق فقط بعد رفعها (مثل آخر روشتة عند الطبيب)
+const RESULT_EDIT_WINDOW_MS = 5 * 60 * 1000;
+const editLeftMs = (item) => {
+  const t = item.uploadedAt ? new Date(item.uploadedAt).getTime() : 0;
+  return t ? Math.max(0, RESULT_EDIT_WINDOW_MS - (Date.now() - t)) : 0;
+};
+
 function requestRow(item) {
   return {
     id: item._id.toString(),
@@ -41,6 +49,7 @@ function requestRow(item) {
     notes: item.notes || "",
     createdAt: item.createdAt,
     uploadedAt: item.uploadedAt,
+    editLeftMs: editLeftMs(item),
     editHistory: (item.editHistory || []).map((e) => ({ at: e.at, changes: e.changes || [] })),
   };
 }
@@ -234,14 +243,10 @@ router.post(
 );
 
 // ===== تعديل / حذف نتيجة مرفوعة =====
-const UPLOADS_ROOT = path.resolve(__dirname, "..", "uploads");
 const MIME = { ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".dcm": "application/dicom" };
 
 function removeUploaded(rel) {
-  try {
-    const full = path.resolve(__dirname, "..", rel);
-    if (full.startsWith(UPLOADS_ROOT + path.sep) && fs.existsSync(full)) fs.unlinkSync(full);
-  } catch (e) { /* ignore */ }
+  removeStored(rel);
 }
 
 // ملفات النتيجة الحالية (الطلبات القديمة قد لا يكون لها filePaths فنجيبها من سجل نتيجة المريض)
@@ -260,6 +265,7 @@ router.post("/requests/:id/result/edit", uploadMultiple, async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) { dropNew(); return res.status(404).json({ code: "not_found" }); }
     const request = await LabRequest.findOne({ _id: req.params.id, labId: req.user._id, status: "done" });
     if (!request) { dropNew(); return res.status(404).json({ code: "not_found" }); }
+    if (editLeftMs(request) <= 0) { dropNew(); return res.status(403).json({ code: "result_edit_closed" }); }
 
     let remove = [];
     try { remove = JSON.parse(req.body.remove || "[]"); } catch { remove = []; }
@@ -320,6 +326,9 @@ router.post("/requests/:id/result/edit", uploadMultiple, async (req, res) => {
 });
 
 router.delete("/requests/:id/result", async (req, res) => {
+  // حذف النتائج متوقف: النتيجة جزء من ملف المريض وكل تعديل مسجّل
+  return res.status(403).json({ code: "delete_disabled" });
+  // eslint-disable-next-line no-unreachable
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ code: "not_found" });
     const request = await LabRequest.findOne({ _id: req.params.id, labId: req.user._id, status: "done" });
@@ -403,12 +412,10 @@ router.get("/requests/:id/files/:index", async (req, res) => {
     }
     if (!rel) return res.status(404).json({ code: "file_not_found" });
 
-    const root = path.resolve(__dirname, "..", "uploads");
-    const filePath = path.resolve(__dirname, "..", rel);
-    if (!filePath.startsWith(root + path.sep) || !fs.existsSync(filePath)) {
+    if (!(await sendStored(res, rel))) {
       return res.status(404).json({ code: "file_not_found" });
     }
-    return res.sendFile(filePath);
+    return;
   } catch (error) {
     console.error("Open lab file error:", error);
     return res.status(500).json({ code: "server_error" });

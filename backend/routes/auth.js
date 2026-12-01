@@ -9,6 +9,7 @@ const crypto = require("crypto");
 const sendEmail = require("../utils/sendEmail");
 const { uploadCertificate } = require("../middleware/upload");
 const { requireAuth } = require("../middleware/auth");
+const { removeStored } = require("../utils/files");
 
 const router = express.Router();
 
@@ -45,6 +46,36 @@ function issueSession(user) {
 
 function sendError(res, status, code) {
   return res.status(status).json({ code: code, message: code });
+}
+
+// ترخيص مرفوض: لا جلسة، لكن توكن قصير العمر يسمح فقط بإعادة إرسال البيانات للمراجعة
+function rejectedReply(res, user) {
+  const resubmitToken = jwt.sign(
+    { id: user._id, scope: "resubmit", tokenVersion: user.tokenVersion || 0 },
+    process.env.JWT_SECRET,
+    { expiresIn: "30m" }
+  );
+  return res.status(403).json({
+    code: "license_rejected",
+    message: "license_rejected",
+    reason: user.licenseReason || "",
+    resubmitToken,
+  });
+}
+
+// يتحقق من توكن إعادة الإرسال ويحمّل المستخدم (طبيب/معمل ترخيصه مرفوض فقط)
+async function resubmitUser(token) {
+  try {
+    const p = jwt.verify(String(token || ""), process.env.JWT_SECRET);
+    if (p.scope !== "resubmit") return null;
+    const user = await User.findById(p.id);
+    if (!user || (p.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) return null;
+    if (!["doctor", "lab"].includes(user.role) || user.licenseStatus !== "no") return null;
+    if (user.status === "disabled") return null;
+    return user;
+  } catch (e) {
+    return null;
+  }
 }
 // Register
 router.post("/register", uploadCertificate, async function (req, res) {
@@ -168,6 +199,93 @@ router.post("/register", uploadCertificate, async function (req, res) {
   }
 });
 
+// بيانات الطلب المرفوض لعرضها في نموذج التعديل
+router.post("/resubmit/info", async function (req, res) {
+  try {
+    const user = await resubmitUser(req.body.token);
+    if (!user) return sendError(res, 401, "session_expired");
+    res.json({
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      phone: user.phone || "",
+      specialty: user.specialty || "",
+      license: user.license || "",
+      reason: user.licenseReason || "",
+      certificateName: user.certificateName || "",
+    });
+  } catch (error) {
+    console.error("Resubmit info error:", error);
+    sendError(res, 500, "server_error");
+  }
+});
+
+// إعادة إرسال البيانات بعد الرفض: يعود الطلب «قيد المراجعة» عند الأدمن
+router.post(
+  "/resubmit",
+  async function (req, res, next) {
+    // نتحقق من التوكن قبل قبول أي ملف
+    const user = await resubmitUser(req.query.token).catch(() => null);
+    if (!user) return sendError(res, 401, "session_expired");
+    req.resubmitUser = user;
+    next();
+  },
+  uploadCertificate,
+  async function (req, res) {
+    try {
+      const user = req.resubmitUser;
+      const body = req.body || {};
+
+      const license = String(body.license || "").trim().slice(0, 40);
+      if (license.length < 4) return sendError(res, 400, "invalid_data");
+
+      if (body.phone) {
+        const phoneClean = String(body.phone).replace(/[\s-]/g, "");
+        if (!/^\d{11}$/.test(phoneClean)) return sendError(res, 400, "invalid_phone");
+        user.phone = phoneClean;
+      }
+
+      const extra = typeof body.extra === "string" ? body.extra.replace(/\s+/g, " ").trim() : "";
+      if (user.role === "doctor" && extra) {
+        const listed = SPECIALTIES.some((x) => x.id === extra && x.id !== "sp_other");
+        const custom = extra.length >= 2 && extra.length <= 60 && !/^sp_/.test(extra) && /^[\p{L}\p{N} .,()\-/&+']+$/u.test(extra);
+        if (!listed && !custom) return sendError(res, 400, "invalid_data");
+        user.specialty = extra;
+        user.extra = extra;
+      }
+      if (user.role === "lab" && extra) {
+        if (extra.length < 2 || extra.length > 80) return sendError(res, 400, "invalid_data");
+        user.name = extra;
+        user.extra = extra;
+      }
+
+      user.license = license;
+
+      if (req.file) {
+        const old = user.certificate;
+        user.certificate = "uploads/" + req.file.filename;
+        user.certificateName = req.file.originalname;
+        user.certificateType = req.file.mimetype;
+        if (old && old !== user.certificate) {
+          try { await removeStored(old); } catch (e) { /* لا يوقف الإرسال */ }
+        }
+      }
+
+      user.licenseNote = String(body.note || "").trim().slice(0, 300);
+      user.licenseStatus = "pend";
+      user.licenseReason = "";
+      user.licenseSentAt = new Date();
+      user.status = "pending";
+      await user.save();
+
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Resubmit error:", error);
+      sendError(res, 500, "server_error");
+    }
+  }
+);
+
 // Login
 router.post("/login", async function (req, res) {
   try {
@@ -188,6 +306,10 @@ if (!user || !user.password) {
 
     if (user.status === "disabled") {
       return sendError(res, 403, "account_disabled");
+    }
+
+    if (user.licenseStatus === "no" && ["doctor", "lab"].includes(user.role)) {
+      return rejectedReply(res, user);
     }
 
     if (user.status === "pending") {
@@ -269,6 +391,10 @@ router.post("/login-verify", async function (req, res) {
 
     if (user.status === "disabled") {
       return sendError(res, 403, "account_disabled");
+    }
+
+    if (user.licenseStatus === "no" && ["doctor", "lab"].includes(user.role)) {
+      return rejectedReply(res, user);
     }
 
     if (user.status === "pending") {
