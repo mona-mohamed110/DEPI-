@@ -34,7 +34,7 @@ router.get("/places", async (req, res) => {
     }
 
     let providers = await User.find(filter)
-      .select("name role extra specialty address location labProfile schedule avatarAt")
+      .select("name role extra specialty address location labProfile fees schedule avatarAt")
       .sort({ name: 1 });
 
     if (q) {

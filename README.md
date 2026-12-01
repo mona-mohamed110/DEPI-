@@ -1,81 +1,188 @@
-# شفاء — Shefaa
+# شفاء (Shefaa) — منصة طبية متكاملة
 
-منصة رعاية صحية (React + Vite): صفحة رئيسية، تسجيل دخول بالأدوار، ولوحات للمريض / الطبيب / المعمل / الاستقبال / الأدمن.
+منصة ويب تربط **المريض والطبيب والمعمل والاستقبال والإدارة** في مكان واحد: حجز المواعيد، الملف الطبي، الروشتات، طلبات التحاليل ونتائجها، الإشعارات، ومراجعة تراخيص الأطباء والمعامل.
 
-## التشغيل
+- **الواجهة:** React 19 + Vite (عربي/إنجليزي، فاتح/داكن، RTL/LTR)
+- **الخادم:** Express 5 + Mongoose + JWT
+- **قاعدة البيانات:** MongoDB (Atlas في الإنتاج)
+- **النشر:** GitHub + Vercel كمشروع واحد (الواجهة + `/api` كـ Serverless)
+
+---
+
+## الأدوار
+
+| الدور | ما يفعله |
+|---|---|
+| **المريض** | حجز موعد، ملفه الطبي، الروشتات، نتائج التحاليل، فرز الأعراض، صلاحيات الاطلاع على ملفه، الإشعارات، سجل النشاط |
+| **الطبيب** | جدول المواعيد، الكشف، كتابة الروشتة، طلب تحاليل، ملفات المرضى (بإذن المريض)، الفريق، سجل النشاط |
+| **المعمل** | استقبال الطلبات، رفع النتائج (التعديل متاح 5 دقائق فقط بعد الرفع، ولا يوجد حذف)، بيانات المعمل وتحاليله |
+| **الاستقبال** | قبول/رفض/إلغاء الحجوزات وطلبات التعديل، مع إشعار تلقائي للمريض |
+| **الإدارة** | مراجعة التراخيص، إدارة الحسابات، الرسائل، التقييمات، تصميم الإيميلات، المراقبة، سجل النشاط |
+
+## أهم المميزات
+
+- **الحجز:** مواعيد الطبيب، قبول/رفض/إلغاء من الاستقبال، وإشعار داخل التطبيق للمريض (جرس إشعارات، يُحذف تلقائياً بعد 90 يوماً).
+- **الأمان:** JWT مع `tokenVersion`، تشفير كلمات المرور بـ bcrypt، تحقق بخطوتين اختياري بكود عبر الإيميل، ومنع دخول الطبيب/المعمل قبل اعتماد الترخيص.
+- **مراجعة التراخيص:** عند الرفض يُمنع الدخول، ويستطيع الطبيب/المعمل تسجيل الدخول لينتقل إلى نموذج **إعادة إرسال البيانات** (رابط صالح 30 دقيقة) لتصحيح الترخيص وإعادة المراجعة.
+- **نتائج المعمل والملفات:** الملفات تُخزَّن داخل MongoDB (الحد الأقصى 4MB للملف).
+- **سجلات النشاط:** لكل دور سجل خاص (مريض، طبيب، معمل، استقبال، إدارة) + سجل الاطلاع على ملف المريض.
+- **الموبايل:** قائمة جانبية منزلقة بزر ☰ (يمين في العربية، يسار في الإنجليزية)، وتحويل الجداول إلى بطاقات.
+- **فرز الأعراض:** بمحرك قواعد مدمج، أو بنموذج Claude عند ضبط `ANTHROPIC_API_KEY`.
+- **وضع تجريبي (Mock):** تشغيل الواجهة وحدها ببيانات وهمية بدون خادم.
+
+---
+
+## هيكل المشروع
+
+```
+.
+├── api/                  # نقطة دخول Vercel (api/index.js يستورد backend/app.js)
+├── backend/
+│   ├── app.js            # تطبيق Express (يُستخدم محلياً وعلى Vercel)
+│   ├── index.js          # تشغيل محلي (المنفذ 5000)
+│   ├── routes/           # auth, patient, doctor, lab, reception, admin, public, reviews, support, drugs, me
+│   ├── models/           # 22 مجموعة MongoDB
+│   ├── middleware/       # requireAuth وغيره
+│   ├── utils/            # البريد، الإشعارات، السجلات
+│   └── *.js              # سكربتات: createAdmin, createLab, resetPassword, seed, enable2fa, testEmail
+├── src/
+│   ├── pages/            # Patient, Doctor, Lab, reception, Admin, auth, home
+│   ├── components/       # DashShell (القائمة الجانبية) وغيره
+│   ├── api/              # طبقة الاتصال بالخادم
+│   ├── mock/             # بيانات وهمية للوضع التجريبي
+│   ├── i18n/             # الترجمات عربي/إنجليزي
+│   ├── styles/           # theme.css
+│   └── router.jsx
+├── public/
+├── vercel.json
+├── .env.example          # متغيرات الواجهة
+├── backend/.env.example  # متغيرات الخادم
+├── README-BACKEND.md     # تفاصيل الـ API والجداول
+└── VERCEL.md             # دليل النشر
+```
+
+### مجموعات قاعدة البيانات
+
+`User`, `Booking`, `Prescription`, `MedicalRecord`, `LabRequest`, `LabResult`, `DoctorTest`, `AccessGrant`, `AccessRequest`, `AccessLog`, `Review`, `ContactMessage`, `Notification`, `StoredFile`, `SiteSettings`, `EmailDesign`, `ApiRequestStat`, و`PatientLog`, `DoctorLog`, `LabLog`, `ReceptionLog`, `AdminLog`.
+
+---
+
+## التشغيل المحلي
+
+المتطلبات: Node.js 18+ وMongoDB (محلي أو Atlas).
+
+### 1) وضع تجريبي (بدون خادم)
+
 ```bash
 npm install
 npm run dev
 ```
-بدون أي إعداد المشروع يشتغل على **بيانات وهمية** (`src/mock`). لما الـ Backend يجهز: انسخ `.env.example` إلى `.env` وحط `VITE_API_URL`.
 
-## الحسابات التجريبية
-| الدور | البريد | كلمة المرور |
+اترك `VITE_API_URL` فارغاً في `.env` فتعمل الواجهة على البيانات الوهمية.
+
+| الدور | الإيميل | كلمة المرور |
 |---|---|---|
 | مريض | patient@shefaa.com | Patient@123 |
-| مريض (داتا مختلفة) | patient2@shefaa.com | Patient@123 |
 | طبيب | doctor@shefaa.com | Doctor@123 |
 | معمل | lab@shefaa.com | Lab@12345 |
 | استقبال | reception@shefaa.com | Reception@123 |
-| أدمن | admin@shefaa.com | Admin@123 |
+| إدارة | admin@shefaa.com | Admin@123 |
 
-* أي حساب جديد من صفحة **التسجيل** يدخل على لوحته بداتا خاصة بيه: المريض بيسجل (تاريخ الميلاد، فصيلة الدم، الطول، الوزن، الأمراض المزمنة) وتظهر في ملفه الطبي، والطبيب/المعمل بيرفعوا الشهادة (صورة أو PDF) وبتظهر للأدمن مع طلب الترخيص.
-* الطبيب والمعمل بيتسجل لهم طلب ترخيص يظهر عند الأدمن. لو عايز الدخول يتوقف لحد الاعتماد: `VITE_REQUIRE_LICENSE_APPROVAL=true`.
-* **نسيت كلمة المرور:** الكود بيتبعت على الإيميل (في وضع التجربة الكود `123456` ويظهر في الصفحة).
-* لتصفير الداتا الوهمية: افتح الـ console واكتب `resetMockDb()`.
+> هذه الحسابات للوضع التجريبي فقط ولا توجد في قاعدة البيانات الحقيقية.
 
-## دورة الحجز والربط بين الأقسام
-1. **المريض يحجز عند دكتور** ← يوصل **طلب حجز** لموظف الاستقبال التابع للدكتور ده (لو الدكتور معندوش موظف، الحجز بيتأكد تلقائياً).
-2. **موظف الاستقبال يقبل الطلب** (من لوحته، وعليها عدّاد في السايدبار) ← المريض بيدخل طابور الدكتور، والدكتور بياخد **إذن اطلاع على ملف المريض 30 يوم** (يظهر في صفحة الأذونات عند المريض وعليه عدّاد، ويقدر يسحبه).
-3. **الدكتور** بيشوف ملف المريض كامل (قراءة فقط) من `doctor/patient-file`، ويضيف **روشتة** (أدوية + جرعة + مدة) من `doctor/exam` بعد رسالة تأكيد "إرسال / تعديل" ← بتتضاف تلقائياً لروشتات المريض، والتحاليل بتروح للمعمل. **الروشتة والإذن الساري هما الرابط بين الدكتور والمريض** (من غير إذن ساري الـ API يرجّع 403).
-4. **الدكتور يضيف موظف استقبال** (اسم + إيميل + كلمة سر) ← الحساب بيتربط بالدكتور ده فقط (`doctorId`) ويدخل كـ reception يدير حجوزاته هو بس.
-5. **المريض يحجز عند معمل** (مع اختيار التحليل/الأشعة) ← الطلب بيوصل المعمل مباشرة، ولما المعمل يرفع النتيجة بتظهر عند المريض في صفحة النتائج وحالة الحجز بتتحدث.
+### 2) تشغيل كامل (واجهة + خادم)
 
-## هيكل الملفات
-```
-src/
-├─ config/        env.js (الإعدادات)  ·  catalog.js (أنواع التحاليل)
-├─ api/           ← طبقة الـ API الوحيدة (كل الصفحات بتكلم السيرفر من هنا)
-│   ├ http.js        عميل واحد: التوكن، المهلة، رفع الملفات، تحويل الأخطاء، التحويل للـ mock
-│   ├ security.js    فحص الإيميل/الباسورد، تنظيف النصوص، الجلسة، حماية محاولات الدخول
-│   └ auth / patient / doctor / lab / reception / admin / shared / public .js
-├─ mock/          ← البيانات الوهمية (بتتشال لما تحط VITE_API_URL)
-│   ├ seed.js        الداتا الوهمية + الحسابات التجريبية
-│   ├ mockServer.js  بيحاكي السيرفر (جلسات + صلاحيات الأدوار) · routes/ = شكل الردود المتوقعة
-│   └ egyptian-drugs.json
-├─ context/       Prefs (اللغة والثيم للموقع كله) · Auth · I18n
-├─ i18n/          ← ملف ترجمة لكل جزء: home, auth, patient, doctor, lab, reception, admin (+ common مشترك)
-├─ styles/        ← theme.css (الوضع الداكن والألوان — ملف واحد للكل)
-│                    home.css · auth.css · lab.css · patient.css · doctor.css · reception.css · admin.css
-├─ components/    Icon.jsx (ملف الأيقونات الوحيد) · shell/ (سايدبار + قائمة الإعدادات مشتركة) · ui/ · home/ · auth/
-└─ pages/         home · auth · patient · doctor · lab · reception · admin
+```bash
+# الخادم
+cd backend
+npm install
+cp .env.example .env        # ثم عدّل القيم
+node createAdmin.js admin@example.com كلمة_مرور_قوية
+node index.js               # http://localhost:5000
+
+# الواجهة (في نافذة أخرى، من جذر المشروع)
+npm install
+npm run dev
 ```
 
-## عقد الـ API (للـ Backend)
-Base URL = `VITE_API_URL`. كل الردود JSON، والأخطاء بشكل `{ "code": "invalid_credentials", "message": "..." }`.
-التوكن بيتبعت `Authorization: Bearer <token>` (أو cookies لو `VITE_API_CREDENTIALS=include`).
+ملف `.env` في جذر المشروع للواجهة:
 
-| المجموعة | Endpoints |
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_USE_MOCK=false
+```
+
+### سكربتات الخادم
+
+| الأمر | الوظيفة |
 |---|---|
-| Auth | `POST /auth/login` `/auth/register` (multipart مع الشهادة للدكتور/المعمل) `/auth/logout` `/auth/forgot-password` `/auth/verify-code` `/auth/reset-password` `/auth/change-password` · `GET /auth/me` |
-| Account (كل الأدوار) | `GET/PUT /me` · `POST /me/logout-all` |
-| Public | `GET /public/places` · `POST /public/contact` · `GET /drugs/all` |
-| Patient | `/patient/dashboard` `profile` `medical-file` `history` (POST/PUT) `reports` `prescriptions` (+ PATCH current/past) `results` `triage` `appointments` (حجوزات) `permissions/{active,log}` |
-| Doctor | `/doctor/dashboard` `patients` `patients/:id/file` `exams` `tests` `schedule` `professional` `license-file` `team` (name+email+password) |
-| Lab | `/lab/requests` `requests/:id/start` `requests/:id/result` `results` `results/dates` `profile` |
-| Reception | `/reception/requests` (+ `/:id/accept` `/:id/reject`) `queue` `queue/:id` `patients` `appointments` `records` |
-| Admin | `/admin/monitoring` `licenses` `licenses/:id/approve\|reject` `accounts` `accounts/:id` |
+| `node createAdmin.js EMAIL PASSWORD` | إنشاء مدير |
+| `node createLab.js EMAIL PASSWORD` | إنشاء حساب معمل |
+| `node resetPassword.js` | إعادة تعيين كلمة مرور |
+| `node enable2fa.js` | تفعيل التحقق بخطوتين لحساب |
+| `node testEmail.js` | اختبار إعدادات البريد |
 
-شكل الردود بالتفصيل = الملفات في `src/mock/routes/*.js`، والدوال المقابلة في `src/api/*.js`.
-الربط بين الأقسام (مثال: روشتة الطبيب تظهر عند المريض، وطلب التحليل يظهر عند المعمل، ونتيجة المعمل تظهر عند المريض) موجود في الـ mock كمرجع للمنطق المطلوب في الـ Backend.
+### سكربتات الواجهة
 
-## اللوجو
-اللوجو بيتبدل تلقائياً مع الوضع الداكن عن طريق `src/components/BrandLogo.jsx`: `src/assets/logo.png` (الفاتح) و`src/assets/logo-darkMode.png` (الداكن). لتغيير الصورة استبدل الملفين بنفس الأسماء.
+| الأمر | الوظيفة |
+|---|---|
+| `npm run dev` | تشغيل التطوير |
+| `npm run build` | بناء الإنتاج |
+| `npm run preview` | معاينة البناء |
+| `npm run lint` | فحص الكود |
 
-## الأمان
-* **لازم يتكرر في السيرفر:** كل فحوصات الواجهة (الإيميل، قوة الباسورد، حجم/نوع الملف، الصلاحيات حسب الدور) لتحسين التجربة فقط.
-* الجلسة في `sessionStorage` (بتتمسح بقفل التبويب) وتنتهي بعد 8 ساعات. **الأفضل في الإنتاج: httpOnly cookie** (`VITE_API_CREDENTIALS=include`).
-* حراس المسارات (`RequireRole`) بيمنعوا الدخول على لوحة دور مختلف، والسيرفر لازم يطبق نفس القاعدة على كل endpoint (الـ mock بيعمل ده كمثال).
-* تنظيف كل النصوص الخارجة (`cleanDeep`) · لا يوجد `dangerouslySetInnerHTML` · روابط الملفات بتتفحص (`safeUrl`) · مهلة للطلبات · حظر مؤقت بعد 5 محاولات دخول خاطئة (واجهة فقط، والسيرفر لازم يعمل rate-limit).
-* رسالة "نسيت كلمة المرور" بترد بنفس الرد سواء الإيميل موجود أو لأ.
-* حط في الـ Backend: CORS محدد، HTTPS، Rate limiting، تشفير الباسورد (bcrypt/argon2)، وCSP headers.
+---
+
+## متغيرات البيئة
+
+### الخادم (`backend/.env` أو إعدادات Vercel)
+
+| المتغير | مطلوب | الوصف |
+|---|---|---|
+| `MONGO_URI` | نعم | رابط MongoDB |
+| `JWT_SECRET` | نعم | نص طويل عشوائي لتوقيع الجلسات |
+| `PORT` | لا | المنفذ المحلي (افتراضي 5000) |
+| `EMAIL_USER` / `EMAIL_PASS` | لا | Gmail لإرسال الأكواد والإيميلات |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | لا | بديل SMTP عام، يُستخدم بدل Gmail إن ضُبط |
+| `MAIL_FROM_NAME` | لا | اسم المرسل الظاهر |
+| `ANTHROPIC_API_KEY` | لا | لتفعيل فرز الأعراض بنموذج Claude |
+| `TRIAGE_MODEL` | لا | اسم النموذج المستخدم للفرز |
+
+### الواجهة (`.env` في الجذر)
+
+| المتغير | الوصف |
+|---|---|
+| `VITE_API_URL` | رابط الـ API. فارغ = وضع تجريبي |
+| `VITE_USE_MOCK` | `true` لفرض البيانات الوهمية |
+| `VITE_API_CREDENTIALS` | `same-origin` أو `include` |
+| `VITE_API_TIMEOUT` | مهلة الطلب بالمللي ثانية (افتراضي 15000) |
+| `VITE_REQUIRE_LICENSE_APPROVAL` | اشتراط اعتماد الترخيص قبل الدخول |
+
+---
+
+## النشر على Vercel
+
+المشروع كله (الواجهة + الـ API) يُنشر كمشروع واحد.
+
+1. ارفع المشروع إلى GitHub واربطه بـ Vercel (Framework: Vite).
+2. من **Settings → Environment Variables** أضف: `MONGO_URI` و`JWT_SECRET` (+ متغيرات البريد إن لزم).
+3. **لا تضبط** `VITE_API_URL` ولا `VITE_USE_MOCK` ولا `PORT` على Vercel؛ الواجهة تستخدم `/api` تلقائياً.
+4. في MongoDB Atlas: **Network Access → Allow `0.0.0.0/0`** حتى يتصل Vercel.
+5. كل `git push` يعيد النشر تلقائياً.
+6. للتحقق افتح `/api/health` — يجب أن ترى `server: ok` و`db: connected`.
+
+للتفاصيل راجع [`VERCEL.md`](VERCEL.md) و[`README-BACKEND.md`](README-BACKEND.md).
+
+---
+
+## حدود معروفة
+
+- أقصى حجم لأي ملف مرفوع **4MB** (حد Vercel Serverless)، والملفات مخزنة في MongoDB.
+- حدود معدل الطلبات (rate limit) تُحسب لكل نسخة Serverless على حدة.
+- مهلة طلبات الواجهة الافتراضية 15 ثانية؛ ارفعها عبر `VITE_API_TIMEOUT` عند رفع ملفات كبيرة على اتصال بطيء.
+
+## ملاحظات أمنية
+
+- **لا ترفع ملفات `.env` إلى GitHub** (هي مستثناة في `.gitignore`)؛ استخدم `.env.example` فقط كنموذج.
+- غيّر `JWT_SECRET` إلى قيمة عشوائية طويلة قبل الإنتاج.
+- أنشئ حساب المدير بكلمة مرور قوية وفعّل التحقق بخطوتين له.

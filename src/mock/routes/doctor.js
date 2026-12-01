@@ -87,6 +87,16 @@ r.get('/doctor/professional', (ctx) => D(ctx).professional);
 r.put('/doctor/professional', (ctx) => {
   const p = D(ctx).professional, b = ctx.body;
   ['license', 'clinic', 'address'].forEach((k) => { if (b[k] !== undefined) p[k] = typeof b[k] === 'object' ? b[k] : clean(b[k], 120); });
+  if (b.fees && typeof b.fees === 'object') {
+    p.fees = p.fees || {};
+    ['exam', 'urgent', 'followUp'].forEach((k) => {
+      if (b.fees[k] === undefined) return;
+      if (b.fees[k] === '' || b.fees[k] === null) { delete p.fees[k]; return; }
+      const n = Number(b.fees[k]); if (!Number.isFinite(n) || n < 0 || n > 1000000) fail(400, 'invalid_data');
+      p.fees[k] = n;
+    });
+    const pl = ctx.db.places.find((x) => x.id === ctx.user.id); if (pl) pl.fees = Object.keys(p.fees).length ? { ...p.fees } : null;
+  }
   save(); return p;
 });
 r.post('/doctor/license-file', (ctx) => {

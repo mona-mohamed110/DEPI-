@@ -8,7 +8,7 @@ const LabRequest = require("../models/LabRequest");
 const LabResult = require("../models/LabResult");
 const Booking = require("../models/Booking");
 const User = require("../models/User");
-const { TEST_CATALOG } = require("../data/catalog");
+const { TEST_CATALOG, cleanPrice } = require("../data/catalog");
 
 const { logAccess } = require("../utils/accessLog");
 const { findPatientByPhone } = require("../utils/labLink");
@@ -503,9 +503,17 @@ router.put("/profile", async (req, res) => {
     }
     if (b.tests !== undefined) {
       if (!Array.isArray(b.tests) || b.tests.length > 200) return res.status(400).json({ code: "invalid_data" });
-      set["labProfile.tests"] = b.tests
-        .map((t) => ({ name: String((t && t.name) || "").trim().slice(0, 80), on: !!(t && t.on) }))
-        .filter((t) => t.name);
+      const tests = [];
+      for (const t of b.tests) {
+        const name = String((t && t.name) || "").trim().slice(0, 80);
+        if (!name) continue;
+        const price = cleanPrice(t && t.price);
+        if (price === undefined) return res.status(400).json({ code: "invalid_data" });
+        const item = { name, on: !!(t && t.on) };
+        if (price !== null) item.price = price;
+        tests.push(item);
+      }
+      set["labProfile.tests"] = tests;
     }
     if (Object.keys(set).length) {
       await User.updateOne({ _id: req.user._id }, { $set: set });

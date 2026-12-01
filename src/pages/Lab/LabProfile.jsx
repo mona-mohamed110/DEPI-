@@ -17,6 +17,7 @@ export default function LabProfile() {
   const set = (k, v) => setP((x) => ({ ...x, [k]: v }));
   const setDay = (i, patch) => set("hours", p.hours.map((h, j) => (j === i ? { ...h, ...patch } : h)));
   const toggleTest = (i) => set("tests", p.tests.map((x, j) => (j === i ? { ...x, on: !x.on } : x)));
+  const setPrice = (i, v) => set("tests", p.tests.map((x, j) => (j === i ? { ...x, price: v } : x)));
   const addTest = () => {
     const v = newTest.trim();
     if (!v) return;
@@ -60,6 +61,15 @@ export default function LabProfile() {
           <div className="chips">
             {p.tests.map((x, i) => <button type="button" key={x.name} className={`chip ${x.on ? "on" : ""}`} onClick={() => toggleTest(i)}>{testName(x.name)}</button>)}
           </div>
+          <h2 style={{ marginTop: 20 }}>{t("fee_price")}</h2>
+          <p className="sub" style={{ margin: "0 0 8px", fontSize: 13 }}>{t("fee_tests_hint")}</p>
+          {p.tests.filter((x) => x.on).length === 0 ? null : p.tests.map((x, i) => x.on && (
+            <div className="row" key={x.name}>
+              <b style={{ flex: 1, minWidth: 0 }}>{testName(x.name)}</b>
+              <input type="number" min="0" max="1000000" step="any" inputMode="decimal" dir="ltr" style={{ width: 120 }} placeholder={t("fee_empty")} value={x.price ?? ""} onChange={(e) => setPrice(i, e.target.value)} aria-label={testName(x.name)} />
+              <span>{t("fee_cur")}</span>
+            </div>
+          ))}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <input value={newTest} onChange={(e) => setNewTest(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTest()} placeholder={t("newTest")} />
             <button type="button" className="btn" onClick={addTest}>{t("add")}</button>

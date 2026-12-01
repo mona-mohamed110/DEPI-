@@ -24,6 +24,9 @@ export default function Professional() {
         license: state.data.license || '',
         specialty: state.data.specialty || '',
         followUpDays: state.data.followUpDays || 14,
+        feeExam: state.data.fees?.exam ?? '',
+        feeUrgent: state.data.fees?.urgent ?? '',
+        feeFollow: state.data.fees?.followUp ?? '',
         clinic: L(state.data.clinic || ''),
         address: L(state.data.address || ''),
       });
@@ -39,14 +42,19 @@ export default function Professional() {
 
   const save = async () => {
     const result = await act(
-      () => api.saveProfessional({ license: form.license, followUpDays: form.followUpDays, clinic: form.clinic, address: form.address }),
+      () => api.saveProfessional({ license: form.license, followUpDays: form.followUpDays, clinic: form.clinic, address: form.address, fees: { exam: form.feeExam, urgent: form.feeUrgent, followUp: form.feeFollow } }),
       'saved_prof'
     );
 
     if (result) {
+      const num = (v) => (v === '' || v === null || v === undefined ? undefined : Number(v));
+      const fees = result.fees || {
+        exam: num(form.feeExam), urgent: num(form.feeUrgent), followUp: num(form.feeFollow),
+      };
       state.setData((prev) => ({
         ...prev,
         ...form,
+        fees,
       }));
     }
   };
@@ -101,6 +109,15 @@ export default function Professional() {
                 <label>{t('vt_follow_days')}</label>
                 <input type="number" min="1" max="365" dir="ltr" value={form.followUpDays} onChange={set('followUpDays')} />
                 <p className="sub" style={{ margin: '4px 0 0', fontSize: 13 }}>{t('vt_follow_hint')}</p>
+
+                <h2 style={{ marginTop: 20 }}>{t('fee_title')}</h2>
+                <p className="sub" style={{ margin: '0 0 4px', fontSize: 13 }}>{t('fee_hint')}</p>
+                {[['feeExam', 'fee_exam'], ['feeUrgent', 'fee_urgent'], ['feeFollow', 'fee_follow']].map(([k, l]) => (
+                  <div key={k}>
+                    <label>{t(l)} ({t('fee_cur')})</label>
+                    <input type="number" min="0" max="1000000" step="any" inputMode="decimal" dir="ltr" placeholder={t('fee_ph')} value={form[k]} onChange={set(k)} />
+                  </div>
+                ))}
 
                 <label>{t('clinic_name')}</label>
                 <input
