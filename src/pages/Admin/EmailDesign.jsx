@@ -58,7 +58,7 @@ function Editor({ initial, onSaved }) {
   const reset = () => setF(Object.fromEntries(KEYS.map((k) => [k, { brandName: 'Shefaa', showBrandName: true, logoWidth: 120, pageBg: '#f4f6fa', cardBg: '#ffffff', brandColor: '#1d4ed8', textColor: '#1f2937', footerColor: '#6b7280', fontSize: 15, radius: 12, footerAr: 'هذه رسالة من منصة شفاء الطبية. إذا لم تكن أنت من طلبها فتجاهلها.', footerEn: 'This message was sent by the Shefaa medical platform. If you did not request it, you can ignore it.' }[k]])));
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 16, marginTop: 16, alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))', gap: 16, marginTop: 16, alignItems: 'start' }}>
       <div className="card">
         <label className="first">{t('adm_ed_name')}</label>
         <input value={f.brandName} maxLength={60} onChange={set('brandName')} />

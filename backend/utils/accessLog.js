@@ -1,4 +1,5 @@
 const AccessLog = require("../models/AccessLog");
+const { track } = require("./pending");
 
 const ACTION_LABELS = {
   viewed_file: { ar: "اطلع على الملف الطبي", en: "Viewed the medical file" },
@@ -11,7 +12,11 @@ const ACTION_LABELS = {
 };
 
 // التسجيل لا يجب أن يكسر الطلب الأساسي أبداً
-async function logAccess(patientId, actor, action, refId) {
+function logAccess(patientId, actor, action, refId) {
+  return track(logAccessNow(patientId, actor, action, refId));
+}
+
+async function logAccessNow(patientId, actor, action, refId) {
   try {
     if (!patientId || !ACTION_LABELS[action]) return;
     await AccessLog.create({

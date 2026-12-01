@@ -68,10 +68,11 @@ export default function AdminUsers() {
           <small>{t('adm_u_hint_pass')}</small>
           <div style={{ margin: '14px 0' }}>
             <b>{t('adm_u_perms')}</b>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 8 }}>
+            <div className="perm-grid">
               {PAGES.map((p) => (
-                <label key={p} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={form.perms.includes(p)} onChange={() => togglePerm(p)} />{t(`adm_pg_${p}`)}
+                <label key={p} className={form.perms.includes(p) ? 'on' : ''}>
+                  <input type="checkbox" checked={form.perms.includes(p)} onChange={() => togglePerm(p)} />
+                  <span>{t(`adm_pg_${p}`)}</span>
                 </label>
               ))}
             </div>

@@ -47,7 +47,7 @@ router.get("/access", (req, res) => {
   res.json({ sub, perms: sub ? (req.user.adminPerms || []).filter((p) => PAGES.includes(p)) : PAGES });
 });
 
-const uploadsDir = path.resolve(__dirname, "..", "uploads");
+const { getFile } = require("../utils/files");
 
 // عدد أخطاء Endpoint المراقبة منذ تشغيل السيرفر
 let monitoringErrors = 0;
@@ -62,25 +62,24 @@ function accountRow(user) {
     // الحساب المعلّق (pending) لا يستطيع الدخول، فلا يُعرض كمفعّل
     active: user.status === "active",
     pending: user.status === "pending",
+    // ترخيص مرفوض: لا يدخل حتى يُعتمد ترخيصه
+    rejected: user.licenseStatus === "no",
   };
 }
 
 // تجهيز بيانات ملف الشهادة للمعاينة
-function getCertificate(user) {
+async function getCertificate(user) {
   if (!user.certificate) return null;
 
-  const filePath = path.resolve(__dirname, "..", user.certificate);
+  const f = await getFile(user.certificate);
+  if (!f) return null;
 
-  if (!filePath.startsWith(uploadsDir + path.sep)) return null;
-  if (!fs.existsSync(filePath)) return null;
-
-  const buffer = fs.readFileSync(filePath);
-  const type = user.certificateType || "application/octet-stream";
+  const type = user.certificateType || f.mime || "application/octet-stream";
 
   return {
-    name: user.certificateName || path.basename(filePath),
+    name: user.certificateName || path.basename(user.certificate),
     type,
-    dataUrl: `data:${type};base64,${buffer.toString("base64")}`,
+    dataUrl: `data:${type};base64,${f.data.toString("base64")}`,
   };
 }
 
@@ -197,7 +196,7 @@ report: {
       services: [
         { key: "api", ok: true },
         { key: "db", ok: mongoose.connection.readyState === 1 },
-        { key: "files", ok: fs.existsSync(uploadsDir) },
+        { key: "files", ok: mongoose.connection.readyState === 1 },
       ],
     });
   } catch (error) {
@@ -221,7 +220,7 @@ router.get("/licenses", async (req, res) => {
       role: { $in: ["doctor", "lab"] },
     }).sort({ licenseSentAt: -1, _id: -1 });
 
-    const licenses = users.map((user) => ({
+    const licenses = await Promise.all(users.map(async (user) => ({
       id: user._id.toString(),
       userId: user._id.toString(),
       name: user.name,
@@ -237,8 +236,9 @@ router.get("/licenses", async (req, res) => {
           : "",
       status: user.licenseStatus || "pend",
       reason: user.licenseReason || "",
-      file: getCertificate(user),
-    }));
+      note: user.licenseNote || "",
+      file: await getCertificate(user),
+    })));
 
     return res.json(licenses);
   } catch (error) {
@@ -292,7 +292,7 @@ router.post("/licenses/:id/approve", async (req, res) => {
         : "",
       status: user.licenseStatus,
       reason: user.licenseReason,
-      file: getCertificate(user),
+      file: await getCertificate(user),
     };
 
     await logAdmin(req, "license_approve", user.name, user.role);
@@ -332,6 +332,9 @@ router.post("/licenses/:id/reject", async (req, res) => {
 
     user.licenseStatus = "no";
     user.licenseReason = reason.slice(0, 200);
+    // الرفض يوقف الدخول فوراً ويُنهي أي جلسة مفتوحة
+    user.status = "pending";
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
 
     await user.save();
     await logAdmin(req, "license_reject", user.name, user.licenseReason);
@@ -350,7 +353,7 @@ router.post("/licenses/:id/reject", async (req, res) => {
         : "",
       status: user.licenseStatus,
       reason: user.licenseReason,
-      file: getCertificate(user),
+      file: await getCertificate(user),
     });
   } catch (error) {
     console.error("Reject license error:", error);
@@ -366,7 +369,7 @@ router.get("/accounts", async (req, res) => {
     const users = await User.find({
       role: { $ne: "admin" },
     })
-      .select("name email role status")
+      .select("name email role status licenseStatus")
       .sort({ _id: -1 });
 
     return res.json(users.map(accountRow));
@@ -395,7 +398,17 @@ router.patch("/accounts/:id", async (req, res) => {
       return res.status(404).json({ code: "not_found" });
     }
 
+    // لا يُفعَّل طبيب أو معمل ترخيصه غير معتمد (يُعتمد من صفحة التحقق من التراخيص)
+    if (
+      req.body.active &&
+      ["doctor", "lab"].includes(user.role) &&
+      (user.licenseStatus === "no" || user.status === "pending")
+    ) {
+      return res.status(409).json({ code: "license_not_approved" });
+    }
+
     user.status = req.body.active ? "active" : "disabled";
+    if (!req.body.active) user.tokenVersion = (user.tokenVersion || 0) + 1;
 
     await user.save();
     await logAdmin(req, req.body.active ? "account_enable" : "account_disable", user.name, user.role);

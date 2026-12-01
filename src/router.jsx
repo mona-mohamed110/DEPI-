@@ -9,6 +9,7 @@ import LearnMore from './pages/home/LearnMore.jsx';
 import ClinicLabSearch from './pages/home/ClinicLabSearch.jsx';
 import Login from './pages/auth/Login.jsx';
 import Register from './pages/auth/Register.jsx';
+import Resubmit from './pages/auth/Resubmit.jsx';
 import ForgotPassword from './pages/auth/ForgotPassword.jsx';
 
 import PatientLayout from './pages/Patient/PatientLayout.jsx';
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
       { path: '/ClinicLabSearch', element: <ClinicLabSearch /> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
+      { path: '/resubmit', element: <Resubmit /> },
       { path: '/forgot-password', element: <ForgotPassword /> },
 
       {

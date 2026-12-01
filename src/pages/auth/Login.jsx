@@ -40,6 +40,7 @@ function Form() {
       go(r);
     }
     catch (err) {
+      if (err.code === 'license_rejected' && err.data?.resubmitToken) { nav('/resubmit', { state: { token: err.data.resubmitToken, reason: err.data.reason || '', email } }); return; }
       const msg = err.code === 'locked' ? t('lg_locked', { n: err.wait }) : t(`err_${err.code}`) !== `err_${err.code}` ? t(`err_${err.code}`) : t('error');
       setError(msg); setBusy(false);
     }

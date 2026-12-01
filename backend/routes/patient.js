@@ -21,8 +21,10 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 const { placeView } = require("../utils/placeView");
 const { claimOrphans } = require("../utils/labLink");
 const { ratingsFor } = require("../utils/ratings");
+const { sendStored, removeStored } = require("../utils/files");
 const { patientActivity } = require("../utils/patientLog");
 const PatientLog = require("../models/PatientLog");
+const Notification = require("../models/Notification");
 
 const router = express.Router();
 
@@ -92,6 +94,45 @@ router.get("/rejections/count", async (req, res) => {
   try {
     const count = await Booking.countDocuments({ patientId: req.user._id, status: "rejected", rejectSeen: false });
     res.json({ count });
+  } catch (error) {
+    res.status(500).json({ code: "server_error" });
+  }
+});
+
+// إشعارات المريض: آخر ٣٠ إشعاراً + عدد غير المقروء
+router.get("/notifications", async (req, res) => {
+  try {
+    const [items, unread] = await Promise.all([
+      Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(30).lean(),
+      Notification.countDocuments({ userId: req.user._id, read: false }),
+    ]);
+    res.json({
+      unread,
+      items: items.map((n) => ({
+        id: String(n._id),
+        type: n.type,
+        bookingId: n.bookingId ? String(n.bookingId) : "",
+        data: n.data || {},
+        read: !!n.read,
+        createdAt: n.createdAt,
+      })),
+    });
+  } catch (error) {
+    res.status(500).json({ code: "server_error" });
+  }
+});
+
+// تعليم الإشعارات كمقروءة (كلها، أو واحد بالمعرّف)
+router.post("/notifications/read", async (req, res) => {
+  try {
+    const q = { userId: req.user._id, read: false };
+    const id = req.body && req.body.id;
+    if (id) {
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ code: "invalid_id" });
+      q._id = id;
+    }
+    await Notification.updateMany(q, { $set: { read: true } });
+    res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ code: "server_error" });
   }
@@ -606,19 +647,12 @@ router.get("/results/:id/file", async (req, res) => {
       return res.status(404).json({ code: "not_found" });
     }
 
-    const filePath = path.resolve(
-      __dirname,
-      "..",
-      result.filePath
-    );
-
-    if (!fs.existsSync(filePath)) {
+    if (!(await sendStored(res, result.filePath, result.fileType))) {
       return res.status(404).json({
         code: "file_not_found",
       });
     }
-
-    return res.sendFile(filePath);
+    return;
   } catch (error) {
     console.error("Open patient result error:", error);
     return res.status(500).json({ code: "server_error" });
@@ -839,17 +873,10 @@ router.get("/reports/:id/file", async (req, res) => {
       return res.status(404).json({ code: "not_found" });
     }
 
-    const uploadsDir = path.resolve(__dirname, "../uploads");
-    const filePath = path.resolve(__dirname, "..", report.filePath);
-
-    if (
-      !filePath.startsWith(uploadsDir + path.sep) ||
-      !fs.existsSync(filePath)
-    ) {
+    if (!(await sendStored(res, report.filePath, report.fileType))) {
       return res.status(404).json({ code: "file_not_found" });
     }
-
-    return res.sendFile(filePath);
+    return;
   } catch (error) {
     console.error("Get medical report error:", error);
     return res.status(500).json({ code: "server_error" });
@@ -877,14 +904,7 @@ router.delete("/reports/:id", async (req, res) => {
       return res.status(404).json({ code: "not_found" });
     }
 
-    const uploadsDir = path.resolve(__dirname, "../uploads");
-    const filePath = path.resolve(__dirname, "..", report.filePath);
-
-    if (filePath.startsWith(uploadsDir + path.sep)) {
-      await fs.promises.unlink(filePath).catch((error) => {
-        if (error.code !== "ENOENT") throw error;
-      });
-    }
+    await removeStored(report.filePath);
 
     report.deleteOne();
     await record.save();

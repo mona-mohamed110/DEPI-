@@ -1,7 +1,8 @@
 // ===== إعدادات المشروع (مكان واحد فقط) =====
 // ضع رابط الـ API الحقيقي في ملف .env :  VITE_API_URL=https://api.example.com/api/v1
 // لو الرابط فاضي → المشروع يشتغل تلقائياً على البيانات الوهمية الموجودة في src/mock
-const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+// في الإنتاج (Vercel) الباك إند على نفس الدومين تحت /api، فلا حاجة لمتغير بيئة
+const raw = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : '')).trim().replace(/\/+$/, '');
 
 export const API_URL = raw;
 export const USE_MOCK = !raw || import.meta.env.VITE_USE_MOCK === 'true';

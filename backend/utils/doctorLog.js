@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const DoctorLog = require("../models/DoctorLog");
 const User = require("../models/User");
+const { beforeEnd } = require("./pending");
 
 // الإجراء المسجَّل لكل مسار ("METHOD path" كما هو معرّف في doctor.js)
 const ACTIONS = {
@@ -29,7 +30,7 @@ const ACTIONS = {
 
 // يسجّل بعد نجاح الطلب فقط، ولا يوقف الطلب عند الفشل
 function doctorActivity(req, res, next) {
-  res.on("finish", async () => {
+  beforeEnd(async () => {
     try {
       if (res.statusCode >= 400 || !req.route || !req.user) return;
       const key = `${req.method} ${req.route.path}`;

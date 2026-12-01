@@ -13,8 +13,8 @@ const ITEMS = [
   { to: '/admin/messages', icon: 'inbox', key: 'adm_nav_msg' },
   { to: '/admin/reviews', icon: 'star', key: 'adm_nav_rev' },
   { to: '/admin/users', icon: 'shield', key: 'adm_nav_users', superOnly: true },
-  { to: '/admin/activity', icon: 'clipboard', key: 'adm_nav_log', superOnly: true },
   { to: '/admin/email-design', icon: 'mail', key: 'adm_nav_email', superOnly: true },
+  { to: '/admin/activity', icon: 'clipboard', key: 'adm_nav_log', superOnly: true },
 ];
 const PAGE_OF = { adm_nav_mon: 'monitoring', adm_nav_lic: 'licenses', adm_nav_acc: 'accounts', adm_nav_msg: 'messages', adm_nav_rev: 'reviews' };
 const LINKS = [

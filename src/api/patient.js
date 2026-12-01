@@ -17,7 +17,7 @@ export const uploadReports = (files) =>
     files,
     {},
     {
-      maxBytes: 5 * 1024 * 1024,
+      maxBytes: 4 * 1024 * 1024,
       exts: ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
     }
   );
@@ -99,3 +99,7 @@ export const getActivityLog = () => api.get('/patient/activity');
 
 export const getAccessLog = () =>
   api.get('/patient/permissions/log');
+
+// إشعارات المريض: { unread, items: [{ id, type, data, read, createdAt }] }
+export const getNotifications = () => api.get('/patient/notifications');
+export const markNotificationsRead = (id) => api.post('/patient/notifications/read', id ? { id } : {});

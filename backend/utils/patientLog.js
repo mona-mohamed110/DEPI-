@@ -1,4 +1,5 @@
 const PatientLog = require("../models/PatientLog");
+const { beforeEnd } = require("./pending");
 
 // الإجراء المسجَّل لكل مسار ("METHOD path" كما هو معرّف في patient.js)
 const ACTIONS = {
@@ -20,6 +21,7 @@ const ACTIONS = {
   "GET /results/:id/file": "open_result",
   "GET /reports/:id/file": "open_report",
   "POST /rejections/seen": null,
+  "POST /notifications/read": null,
 };
 
 function detailFor(req, key) {
@@ -32,13 +34,13 @@ function detailFor(req, key) {
 
 // يسجّل بعد نجاح الطلب فقط، ولا يوقف الطلب عند الفشل
 function patientActivity(req, res, next) {
-  res.on("finish", () => {
+  beforeEnd(() => {
     try {
       if (res.statusCode >= 400 || !req.route || !req.user) return;
       const key = `${req.method} ${req.route.path}`;
       const action = ACTIONS[key];
       if (!action) return;
-      PatientLog.create({ patientId: req.user._id, action, detail: detailFor(req, key).slice(0, 120) })
+      return PatientLog.create({ patientId: req.user._id, action, detail: detailFor(req, key).slice(0, 120) })
         .catch((e) => console.error("Patient log error:", e.message || e));
     } catch (e) {
       console.error("Patient log error:", e.message || e);

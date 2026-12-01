@@ -1,6 +1,7 @@
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { track } = require("../utils/pending");
 
 async function requireAuth(req, res, next) {
   try {
@@ -36,6 +37,14 @@ if ((payload.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
       });
     }
 
+    // طبيب/معمل ترخيصه مرفوض أو قيد المراجعة لا يستخدم أي مسار (حتى لو معه توكن قديم)
+    if (["doctor", "lab"].includes(user.role) && (user.status === "pending" || user.licenseStatus === "no")) {
+      return res.status(403).json({
+        code: user.licenseStatus === "no" ? "license_rejected" : "pending_license",
+        message: "الحساب غير مفعّل",
+      });
+    }
+
     // تحديث آخر نشاط مرة كل دقيقة لتجنب الكتابة المتكررة
     const now = Date.now();
     const lastActivity = user.lastActiveAt
@@ -43,12 +52,12 @@ if ((payload.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
       : 0;
 
     if (now - lastActivity >= 60 * 1000) {
-      User.updateOne(
+      track(User.updateOne(
         { _id: user._id },
         { $set: { lastActiveAt: new Date(now) } }
       ).catch((error) => {
         console.error("Update last activity error:", error);
-      });
+      }));
     }
 
     req.user = user;

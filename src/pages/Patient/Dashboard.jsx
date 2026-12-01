@@ -18,7 +18,6 @@ export default function Dashboard() {
     <section>
       <div className="hello">
         <h1>{t('greeting', { name: first })}</h1>
-        <div className="avatar">{first.charAt(0)}</div>
       </div>
       <p className="hello-sub">{t('dash_sub')}</p>
       <Async state={state}>{(d) => (

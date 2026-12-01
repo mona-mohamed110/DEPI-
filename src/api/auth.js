@@ -44,7 +44,7 @@ export async function register(data) {
   if (!isEmail(data.email) || !isStrongPassword(data.password)) throw new ApiError(400, 'invalid_data');
   const { certificate, ...rest } = data;
   const body = { ...rest, email: data.email.trim().toLowerCase() };
-  if (certificate) return upload('/auth/register', certificate, body, { maxBytes: 5 * 1024 * 1024, exts: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] });
+  if (certificate) return upload('/auth/register', certificate, body, { maxBytes: 4 * 1024 * 1024, exts: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] });
   return api.post('/auth/register', body);
 }
 
@@ -64,3 +64,11 @@ export const forgotPassword = (email) => api.post('/auth/forgot-password', { ema
 export const verifyCode = (email, code) => api.post('/auth/verify-code', { email: String(email).trim().toLowerCase(), code });
 export const resetPassword = (email, resetToken, password) => api.post('/auth/reset-password', { email: String(email).trim().toLowerCase(), resetToken, password });
 export const changePassword = (current, next) => api.post('/auth/change-password', { current, next });
+
+// ===== إعادة إرسال بيانات الترخيص بعد الرفض (طبيب / معمل) =====
+export const resubmitInfo = (token) => api.post('/auth/resubmit/info', { token });
+export async function resubmit(token, { certificate, ...fields }) {
+  const path = `/auth/resubmit?token=${encodeURIComponent(token)}`;
+  if (certificate) return upload(path, certificate, fields, { maxBytes: 4 * 1024 * 1024, exts: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] });
+  return api.post(path, fields);
+}

@@ -89,7 +89,7 @@
 .home-app .hero-search { display: flex; justify-content: center; padding: 28px 24px 0; }
 
 /* ---------- الخدمات ---------- */
-.home-app .sv-grid, .home-app .lm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+.home-app .sv-grid, .home-app .lm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px,100%),1fr)); gap: 18px; }
 .home-app .sv-card { background: var(--card); border: 1px solid var(--bd); border-radius: 18px; padding: 24px; text-align: start; box-shadow: var(--shadow); transition: transform .2s, border-color .2s; }
 .home-app .sv-card:hover { transform: translateY(-4px); border-color: var(--pr); }
 .home-app .sv-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--pr2); color: var(--pr); margin-bottom: 14px; }
@@ -112,7 +112,7 @@
 .home-app .how-art { position: relative; text-align: center; }
 .home-app .how-art img { width: min(360px, 90%); border-radius: 22px; }
 .home-app .how-badge { position: absolute; bottom: 16px; inset-inline-start: 8%; background: var(--card); border: 1px solid var(--bd); color: var(--pr); font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 12px; box-shadow: var(--shadow-lg); }
-.home-app .ts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 22px 0; }
+.home-app .ts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px,100%),1fr)); gap: 18px; margin: 22px 0; }
 .home-app .ts-card { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--bd); border-radius: 18px; padding: 20px; }
 .home-app .ts-av { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .home-app .ts-card p { margin: 0; color: var(--mu); font-size: 17px; }

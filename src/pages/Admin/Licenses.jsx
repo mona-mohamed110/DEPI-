@@ -53,6 +53,7 @@ export default function Licenses() {
                     <b>{L(l.name)}</b>
                     <small>{t(`adm_type_${l.type}`)} · {t('adm_lic_number')}: <span dir="ltr">{l.number}</span> · {t('adm_lic_by')}: {t(`adm_by_${l.by}`)} · {fmtDateTime(l.sentAt)}</small>
                     {l.status === 'no' && l.reason && <small style={{ color: 'var(--dg)' }}>{L(l.reason)}</small>}
+                    {l.note && <small style={{ display: 'block' }}><b>{t('adm_lic_note')}</b> {l.note}</small>}
                   </div>
                   <span className={`badge ${TONE[l.status]}`}>{l.status === 'pend' ? t('adm_lic_pend') : l.status === 'ok' ? t('adm_lic_approved') : t('adm_lic_rejected')}</span>
                   <button type="button" className="btn s o" onClick={() => open(l.id, 'view')}><Icon name="eye" size={15} />{t('adm_lic_view')}</button>

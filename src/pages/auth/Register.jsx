@@ -41,7 +41,7 @@ function Form() {
     if (role === 'patient') {
       if (!f.birthDate || new Date(f.birthDate) >= new Date()) er.birthDate = t('rg_err_birth');
       if (!f.blood) er.blood = t('rg_err_blood');
-    } else if (!cert || checkFile(cert, { maxBytes: 5 * 1024 * 1024 })) er.cert = t('rg_err_cert');
+    } else if (!cert || checkFile(cert, { maxBytes: 4 * 1024 * 1024 })) er.cert = t('rg_err_cert');
     if (!f.terms) er.terms = t('rg_err_terms');
     setErr(er); setApiErr('');
     if (Object.keys(er).length) return;
