@@ -58,10 +58,10 @@ export default function ActivityLog() {
                 <tbody>{d.items.map((r) => (
                   <tr key={r.id}>
                     <td>{when(r.at)}</td>
-                    <td><b>{r.actorName}</b><br /><small dir="ltr">{r.actorEmail}</small><br /><span className={`badge ${r.isSub ? 'wn' : 'ok'}`}>{r.isSub ? t('adm_l_sub_tag') : t('adm_l_main')}</span></td>
+                    <td><div className="cell-stack"><b>{r.actorName}</b><small className="cell-email" dir="ltr">{r.actorEmail}</small><span className={`badge ${r.isSub ? 'wn' : 'ok'}`}>{r.isSub ? t('adm_l_sub_tag') : t('adm_l_main')}</span></div></td>
                     <td>{t(`adm_act_${r.action}`)}</td>
                     <td>{r.target || '—'}</td>
-                    <td>{r.detail || '—'}{r.ip ? <><br /><small dir="ltr">{r.ip}</small></> : null}</td>
+                    <td><div className="cell-stack"><span>{r.detail || '—'}</span>{r.ip ? <small dir="ltr">{r.ip}</small> : null}</div></td>
                   </tr>
                 ))}</tbody>
               </table>

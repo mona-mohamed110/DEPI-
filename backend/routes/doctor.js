@@ -1322,7 +1322,7 @@ router.get("/professional", async (req, res) => {
 router.put("/professional", async (req, res) => {
   try {
     // التخصص يُحدد عند التسجيل فقط ولا يُعدَّل من هنا (يتجاهله الخادم حتى لو أُرسل)
-    const { license, clinic, address, followUpDays, fees } = req.body;
+    const { clinic, address, followUpDays, fees } = req.body;
 
     const doctor = await User.findById(req.user._id);
 
@@ -1350,7 +1350,7 @@ router.put("/professional", async (req, res) => {
       const n = Math.round(Number(followUpDays));
       if (Number.isFinite(n) && n >= 1 && n <= 365) doctor.followUpDays = n;
     }
-    if (license !== undefined) doctor.license = String(license).trim();
+    // رقم الترخيص للعرض فقط ولا يُعدَّل من هنا (يتجاهله الخادم)
     if (clinic !== undefined) doctor.clinic = String(clinic).trim();
     if (address !== undefined) doctor.address = String(address).trim();
 

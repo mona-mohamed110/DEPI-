@@ -42,7 +42,7 @@ export default function Professional() {
 
   const save = async () => {
     const result = await act(
-      () => api.saveProfessional({ license: form.license, followUpDays: form.followUpDays, clinic: form.clinic, address: form.address, fees: { exam: form.feeExam, urgent: form.feeUrgent, followUp: form.feeFollow } }),
+      () => api.saveProfessional({ followUpDays: form.followUpDays, clinic: form.clinic, address: form.address, fees: { exam: form.feeExam, urgent: form.feeUrgent, followUp: form.feeFollow } }),
       'saved_prof'
     );
 
@@ -87,6 +87,7 @@ export default function Professional() {
                       {L(user?.name || '')}
                     </b>
                     <small>{specName(form.specialty, lang)}</small>
+                    <small>{t('license_no')}: <span dir="ltr">{p.license || '—'}</span></small>
                   </div>
 
                   <span className="badge ok">
@@ -94,13 +95,6 @@ export default function Professional() {
                     {t('licensed')}
                   </span>
                 </div>
-
-                <label>{t('license_no')}</label>
-                <input
-                  value={form.license}
-                  onChange={set('license')}
-                  dir="ltr"
-                />
 
                 <label>{t('specialty')}</label>
                 <input value={specName(p.specialty, lang)} disabled readOnly />
