@@ -176,7 +176,7 @@ router.get("/my-providers", async (req, res) => {
     }
     if (!ids.length) return res.json([]);
     const users = await User.find({ _id: { $in: ids }, role: { $in: ["doctor", "lab"] }, status: "active" })
-      .select("name role extra specialty address location labProfile schedule avatarAt");
+      .select("name role extra specialty address location labProfile fees schedule avatarAt");
     const rated = await ratingsFor(users.map((u) => u._id));
     const byId = new Map(users.map((u) => [String(u._id), u]));
     res.json(ids.filter((id) => byId.has(id)).map((id) => placeView(byId.get(id), rated)));

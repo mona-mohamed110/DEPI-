@@ -2,6 +2,15 @@ import { r, fail } from '../router.js';
 import { save } from '../db.js';
 import { clean } from '../../api/security.js';
 
+// سجل نشاط تجريبي لعرض الصفحة في الوضع التجريبي
+r.get('/admin/activity', () => {
+  const now = Date.now();
+  const items = [
+    { id: 'a1', at: new Date(now - 60000).toISOString(), actorName: 'Admin', actorEmail: 'admin@shefaa.com', isSub: false, action: 'login', target: '', detail: '', ip: '197.59.145.246' },
+    { id: 'a2', at: new Date(now - 3600000).toISOString(), actorName: 'Admin', actorEmail: 'admin@shefaa.com', isSub: false, action: 'license_approve', target: 'د. أحمد سمير', detail: '', ip: '197.59.145.246' },
+  ];
+  return { items, total: items.length, page: 1, pages: 1 };
+});
 r.get('/admin/access', () => ({ sub: false, perms: ['monitoring', 'licenses', 'accounts', 'messages', 'reviews'] }));
 r.get('/admin/monitoring', ({ db }) => {
   const all = [...db.users, ...db.extraAccounts];

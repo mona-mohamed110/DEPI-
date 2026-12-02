@@ -49,6 +49,11 @@ export default function Booking() {
   // الفحص المختار يُعتمد فقط إذا كان المعمل يوفره (مثلاً قادمًا من صفحة فرز الأعراض)
   const testValue = [...labTests.map((c) => c.ar), ...customTests].includes(test) ? test : '';
 
+  // الأسعار اختيارية وللعلم فقط
+  const feeList = !isLab && doctor?.fees ? [['fee_exam', doctor.fees.exam], ['fee_urgent', doctor.fees.urgent], ['fee_follow', doctor.fees.followUp]].filter(([, v]) => typeof v === 'number') : [];
+  const priceOf = (name) => (isLab && doctor?.testPrices && typeof doctor.testPrices[name] === 'number' ? doctor.testPrices[name] : null);
+  const withPrice = (name, label) => { const p = priceOf(name); return p === null ? label : `${label} — ${num(p)} ${t('fee_cur')}`; };
+
   // ساعات العمل: من جدول الطبيب/المعمل الفعلي، أو من الأيام القديمة لو الجدول مش موجود
   const schedule = useMemo(() => {
     if (!doctor) return null;
@@ -124,6 +129,9 @@ export default function Booking() {
               {doctor.rating > 0 && <span className="badge"><Icon name="star" size={13} />{num(doctor.rating)}{doctor.ratingCount ? ` (${num(doctor.ratingCount)})` : ''}</span>}
               <button type="button" className="btn s o" onClick={() => setSearching(true)}>{t('changeDoctor')}</button>
             </div>
+            {!isLab && feeList.length > 0 && (
+              <div className="note" style={{ marginTop: 12 }}><Icon name="info" size={18} /><span>{feeList.map(([k, v]) => <span key={k} style={{ marginInlineEnd: 14, display: 'inline-block' }}>{t(k)}: <b>{num(v)} {t('fee_cur')}</b></span>)}<br /><small>{t('fee_note')}</small></span></div>
+            )}
             <div className="note" style={{ marginTop: 12 }}><Icon name="info" size={18} /><span>{t(isLab ? 'bk_note_lab' : 'bk_note_doctor')}</span></div>
           </div>
 
@@ -139,9 +147,10 @@ export default function Booking() {
                 <h2>{t('bk_lab_test')}</h2>
                 <select value={testValue} onChange={(e) => { setTest(e.target.value); setDone(false); }}>
                   <option value="">—</option>
-                  {labTests.map((c) => <option key={c.ar} value={c.ar}>{lang === 'ar' ? c.ar : c.en}</option>)}
-                  {customTests.map((n) => <option key={n} value={n}>{n}</option>)}
+                  {labTests.map((c) => <option key={c.ar} value={c.ar}>{withPrice(c.ar, lang === 'ar' ? c.ar : c.en)}</option>)}
+                  {customTests.map((n) => <option key={n} value={n}>{withPrice(n, n)}</option>)}
                 </select>
+                {testValue && priceOf(testValue) !== null && <p className="sub" style={{ margin: '6px 0 0', fontSize: 13 }}>{t('fee_note')}</p>}
               </>
             )}
             <h2 style={isLab ? { marginTop: 20 } : undefined}>{t('stepDay')}</h2>

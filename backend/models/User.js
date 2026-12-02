@@ -95,6 +95,13 @@ const userSchema = new mongoose.Schema(
       default: undefined,
     },
 
+    // أسعار الكشف عند الطبيب (اختيارية، للعلم فقط وليست للدفع)
+    fees: {
+      exam: { type: Number, min: 0, max: 1000000, default: undefined },
+      urgent: { type: Number, min: 0, max: 1000000, default: undefined },
+      followUp: { type: Number, min: 0, max: 1000000, default: undefined },
+    },
+
     // بيانات المعمل
     labProfile: {
       phone: { type: String, default: "" },
@@ -103,7 +110,7 @@ const userSchema = new mongoose.Schema(
         default: undefined,
       },
       tests: {
-        type: [{ _id: false, name: String, on: Boolean }],
+        type: [{ _id: false, name: String, on: Boolean, price: { type: Number, min: 0, max: 1000000, default: undefined } }],
         default: undefined,
       },
     },

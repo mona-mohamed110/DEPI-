@@ -255,6 +255,12 @@
 .app-root.patient-app .hello{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:6px}
 .app-root.patient-app .hello .avatar{margin:0}
 .app-root.patient-app .hello-sub{color:var(--mu);margin:0 0 22px}
+.app-root.patient-app .hello h1{margin:0;min-width:0}
+.app-root.patient-app .hello>.btn{white-space:nowrap;flex:none}
+@media (max-width:560px){
+  .app-root.patient-app .hello{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:10px}
+  .app-root.patient-app .hello>.btn{width:100%;justify-content:center}
+}
 .app-root.patient-app .stat b.sm{font-size:20px}
 .app-root.patient-app .alert-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
 .app-root.patient-app .alert-row:last-child{border-bottom:0}

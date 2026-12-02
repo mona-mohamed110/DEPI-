@@ -59,6 +59,14 @@ r.put('/lab/profile', (ctx) => {
   if (typeof b.address !== 'undefined') L.profile.address = typeof b.address === 'object' ? b.address : clean(b.address, 150);
   if (typeof b.phone !== 'undefined') L.profile.phone = clean(b.phone, 20);
   if (Array.isArray(b.hours) && b.hours.length === 7) L.profile.hours = b.hours.map((h) => ({ on: !!h.on, from: String(h.from).slice(0, 5), to: String(h.to).slice(0, 5) }));
-  if (Array.isArray(b.tests)) L.profile.tests = b.tests.map((t) => ({ name: clean(t.name, 80), on: !!t.on }));
+  if (Array.isArray(b.tests)) {
+    L.profile.tests = b.tests.map((t) => {
+      const o = { name: clean(t.name, 80), on: !!t.on };
+      if (t.price !== undefined && t.price !== null && t.price !== '') { const n = Number(t.price); if (!Number.isFinite(n) || n < 0 || n > 1000000) fail(400, 'invalid_data'); o.price = n; }
+      return o;
+    });
+    const pl = ctx.db.places.find((x) => x.id === ctx.user.id);
+    if (pl) { const tp = {}; L.profile.tests.forEach((t) => { if (t.on && typeof t.price === 'number') tp[t.name] = t.price; }); pl.tests = L.profile.tests.filter((t) => t.on).map((t) => t.name); pl.testPrices = Object.keys(tp).length ? tp : null; }
+  }
   save(); return L.profile;
 });

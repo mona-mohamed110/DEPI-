@@ -111,4 +111,28 @@ function labOfferedTests(user) {
   return TEST_CATALOG.slice();
 }
 
-module.exports = { TEST_CATALOG, TEST_INFO, CHRONIC, SPECIALTIES, specialtyView, labOfferedTests };
+// سعر اختياري: فارغ/غير رقم => null، وقيمة غير صالحة => undefined (يرفضها المسار)
+function cleanPrice(v) {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > 1000000) return undefined;
+  return Math.round(n * 100) / 100;
+}
+
+// أسعار الطبيب كما يراها المريض (الحقول المحددة فقط) أو null
+function doctorFees(user) {
+  const f = (user && user.fees) || {};
+  const out = {};
+  ["exam", "urgent", "followUp"].forEach((k) => { if (typeof f[k] === "number") out[k] = f[k]; });
+  return Object.keys(out).length ? out : null;
+}
+
+// أسعار تحاليل المعمل المفعّلة { اسم_التحليل: سعر } أو null
+function labTestPrices(user) {
+  const lp = (user && user.labProfile) || {};
+  const out = {};
+  (lp.tests || []).forEach((t) => { if (t.on && typeof t.price === "number") out[t.name] = t.price; });
+  return Object.keys(out).length ? out : null;
+}
+
+module.exports = { TEST_CATALOG, TEST_INFO, CHRONIC, SPECIALTIES, specialtyView, labOfferedTests, cleanPrice, doctorFees, labTestPrices };

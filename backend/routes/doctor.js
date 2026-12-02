@@ -13,7 +13,7 @@ const LabResult = require("../models/LabResult");
 const DoctorTest = require("../models/DoctorTest");
 
 const { logAccess } = require("../utils/accessLog");
-const { specialtyView, CHRONIC } = require("../data/catalog");
+const { specialtyView, CHRONIC, cleanPrice, doctorFees } = require("../data/catalog");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { visitInfo, cairoDay, followUpWindow } = require("../utils/visit");
 const { doctorActivity } = require("../utils/doctorLog");
@@ -1276,7 +1276,7 @@ router.post("/exams", async (req, res) => {
 router.get("/professional", async (req, res) => {
   try {
     const doctor = await User.findById(req.user._id).select(
-      "name specialty license clinic address licenseStatus certificate certificateName certificateType"
+      "name specialty license clinic address licenseStatus certificate certificateName certificateType fees"
     );
 
     if (!doctor) {
@@ -1306,6 +1306,7 @@ router.get("/professional", async (req, res) => {
       clinic: doctor.clinic || "",
       address: doctor.address || "",
       followUpDays: doctor.followUpDays || 14,
+      fees: doctorFees(doctor) || {},
       licenseStatus: doctor.licenseStatus || "pend",
       certificateName: doctor.certificateName || "",
       certificateType: doctor.certificateType || "",
@@ -1321,7 +1322,7 @@ router.get("/professional", async (req, res) => {
 router.put("/professional", async (req, res) => {
   try {
     // التخصص يُحدد عند التسجيل فقط ولا يُعدَّل من هنا (يتجاهله الخادم حتى لو أُرسل)
-    const { license, clinic, address, followUpDays } = req.body;
+    const { clinic, address, followUpDays, fees } = req.body;
 
     const doctor = await User.findById(req.user._id);
 
@@ -1329,11 +1330,27 @@ router.put("/professional", async (req, res) => {
       return res.status(404).json({ code: "not_found" });
     }
 
+    // أسعار اختيارية للعلم فقط: فارغ = حذف السعر
+    if (fees !== undefined) {
+      if (!fees || typeof fees !== "object") return res.status(400).json({ code: "invalid_data" });
+      const next = {};
+      for (const k of ["exam", "urgent", "followUp"]) {
+        if (fees[k] === undefined) continue;
+        const p = cleanPrice(fees[k]);
+        if (p === undefined) return res.status(400).json({ code: "invalid_data" });
+        next[k] = p;
+      }
+      for (const k of Object.keys(next)) {
+        if (next[k] === null) doctor.set("fees." + k, undefined);
+        else doctor.set("fees." + k, next[k]);
+      }
+    }
+
     if (followUpDays !== undefined) {
       const n = Math.round(Number(followUpDays));
       if (Number.isFinite(n) && n >= 1 && n <= 365) doctor.followUpDays = n;
     }
-    if (license !== undefined) doctor.license = String(license).trim();
+    // رقم الترخيص للعرض فقط ولا يُعدَّل من هنا (يتجاهله الخادم)
     if (clinic !== undefined) doctor.clinic = String(clinic).trim();
     if (address !== undefined) doctor.address = String(address).trim();
 
@@ -1345,6 +1362,7 @@ router.put("/professional", async (req, res) => {
       clinic: doctor.clinic,
       address: doctor.address,
       followUpDays: doctor.followUpDays || 14,
+      fees: doctorFees(doctor) || {},
       licenseStatus: doctor.licenseStatus,
     });
   } catch (error) {

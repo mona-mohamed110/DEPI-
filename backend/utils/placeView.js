@@ -1,5 +1,5 @@
 const { getSchedule } = require("./schedule");
-const { specialtyView, labOfferedTests } = require("../data/catalog");
+const { specialtyView, labOfferedTests, doctorFees, labTestPrices } = require("../data/catalog");
 
 // شكل الطبيب/المعمل كما تعرضه الصفحة العامة وصفحة الحجز
 function placeView(user, rated) {
@@ -17,7 +17,7 @@ function placeView(user, rated) {
     city: { ar: "غير محدد", en: "Not specified" },
     lat: user.location && Number.isFinite(user.location.lat) ? user.location.lat : null,
     lng: user.location && Number.isFinite(user.location.lng) ? user.location.lng : null,
-    ...(user.role === "lab" ? { tests: labOfferedTests(user) } : {}),
+    ...(user.role === "lab" ? { tests: labOfferedTests(user), testPrices: labTestPrices(user) } : { fees: doctorFees(user) }),
     schedule: getSchedule(user),
     rating: r.avg || 0,
     ratingCount: r.count || 0,

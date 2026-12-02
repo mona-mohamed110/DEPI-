@@ -115,6 +115,9 @@ body { margin: 0; }
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .tag{display:inline-block;position:static;margin-inline-start:auto;min-width:20px;padding:0 6px;font-size:11px;line-height:20px;border-radius:10px}
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side-foot{margin:auto 0 0;padding:14px 0 0;border-top:1px solid var(--bd)}
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .menu{position:fixed;top:auto;bottom:12px;inset-inline:12px auto;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;z-index:70}
+  /* شريط تمرير القائمة الجانبية: إخفاؤه حتى لا يظهر كخط طولي */
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side{scrollbar-width:none}
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side::-webkit-scrollbar{display:none}
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .main{flex:1;min-width:0;width:auto;height:auto;min-height:0;padding:64px 12px 28px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
   /* الجداول تتحول إلى بطاقات: كل صف بطاقة، وكل خلية سطر باسم العمود (يُكتب بـ data-label من DashShell) */
@@ -149,6 +152,13 @@ body { margin: 0; }
 /* ===== جرس إشعارات المريض ===== */
 .app-root .notif{position:fixed;top:14px;inset-inline-end:18px;z-index:50}
 .app-root .notif-btn{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.app-root .cell-stack{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;max-width:100%}
+.app-root .cell-stack .badge{margin-top:2px}
+.app-root .cell-email{color:var(--mu);overflow-wrap:anywhere;word-break:break-all;unicode-bidi:plaintext}
+@media (max-width:860px){
+  .app-root table.rt .cell-stack{align-items:flex-end;text-align:end;flex:1 1 0}
+  .app-root table.rt .cell-email{text-align:end}
+}
 .app-root .notif-badge{position:absolute;top:-6px;inset-inline-start:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;border:2px solid var(--card)}
 .app-root .notif-panel{position:absolute;top:54px;inset-inline-end:0;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .app-root .notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--card)}
