@@ -39,7 +39,7 @@ export default function PlaceSearch({ onPick, note, title = true }) {
     navigator.geolocation.getCurrentPosition(
       (g) => { setMe({ lat: g.coords.latitude, lng: g.coords.longitude }); setNear(true); },
       () => setGeoErr(true),
-      { timeout: 10000 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   };
   return (
@@ -64,7 +64,8 @@ export default function PlaceSearch({ onPick, note, title = true }) {
           {note}
         </div>
         <div>
-          <LeafletMap places={shown} selectedId={selected?.id} onSelect={setSelected} userPos={near ? me : null} label={(p) => L(p.name)} />
+          <LeafletMap places={shown} selectedId={selected?.id} onSelect={setSelected} userPos={near ? me : null} onUserMove={near ? (lat, lng) => setMe({ lat, lng }) : undefined} label={(p) => L(p.name)} />
+          {near && me && <p className="sec-sub" style={{ fontSize: 13 }}>{t('near_fix')}</p>}
           {geoErr && <p className="sec-sub" style={{ fontSize: 13 }}>{t('loc_denied')}</p>}
           {!loading && shown.length > 0 && !shown.some(hasPos) && <p className="sec-sub" style={{ fontSize: 13 }}>{t('map_no_coords')}</p>}
           <div className="map-legend"><span><i className="d-doc" />{t('sr_legend_doc')}</span><span><i className="d-lab" />{t('sr_legend_lab')}</span></div>

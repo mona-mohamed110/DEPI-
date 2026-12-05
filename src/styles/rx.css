@@ -14,3 +14,10 @@
 .rxc-chip.x { background: var(--bg); color: var(--tx); border: 1px solid var(--bd); }
 .rxc-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--bd); }
 .rxc-foot .btn { flex: 1 1 140px; justify-content: center; }
+
+/* شريط فرز الروشتات */
+.rxf{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.rxf-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rxf-row input,.rxf-row select{height:42px;min-width:0;flex:1 1 180px}
+.rxf .chip small{opacity:.7;margin-inline-start:4px}
+.rx-latest{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#e6f4ea;color:#1a7f37;margin-inline-end:8px}

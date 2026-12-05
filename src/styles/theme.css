@@ -118,6 +118,20 @@ body { margin: 0; }
   /* شريط تمرير القائمة الجانبية: إخفاؤه حتى لا يظهر كخط طولي */
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side{scrollbar-width:none}
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side::-webkit-scrollbar{display:none}
+  /* القائمة تظهر كاملة: الرأس وزر الإعدادات ثابتان، والروابط وحدها تمرّر إن لزم */
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side{overflow:hidden}
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .logo{flex:none}
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .nav::-webkit-scrollbar{display:none}
+  .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side-foot{flex:none;margin:8px 0 0;padding:10px 0 0}
+  @media (max-height:860px){
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .logo{padding:10px 8px 8px;margin:0 0 8px}
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .logo .brand-logo{height:44px}
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side-av{margin:4px 0!important}
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .side-av>*{transform:scale(.82);margin:-5px 0}
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .nav{gap:2px}
+    .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .nav a{height:40px;min-height:40px;font-size:14.5px}
+  }
   .app-root[data-theme]:is(.patient-app,.doctor-app,.lab-app,.reception-app,.admin-app) .main{flex:1;min-width:0;width:auto;height:auto;min-height:0;padding:64px 12px 28px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
   /* الجداول تتحول إلى بطاقات: كل صف بطاقة، وكل خلية سطر باسم العمود (يُكتب بـ data-label من DashShell) */
