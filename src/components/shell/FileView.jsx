@@ -119,6 +119,7 @@ export default function FileView({ file, onSave, edit, onEditRx }) {
           <div className="row"><span className="m">{t('name')}</span><b>{L(file.name)}</b></div>
           <div className="row"><span className="m">{t('fv_birth')}</span><b>{i.birthDate ? fmtDate(i.birthDate) : '—'}</b></div>
           <div className="row"><span className="m">{t('fv_age')}</span><b>{i.age != null ? t('fv_years', { n: num(i.age) }) : '—'}</b></div>
+          <div className="row"><span className="m">{t('gender')}</span><b>{i.gender ? t(`g_${i.gender}`) : '—'}</b></div>
           <div className="row"><span className="m">{t('fv_blood')}</span><b dir="ltr">{i.blood || '—'}</b></div>
           <div className="row"><span className="m">{t('fv_hw')}</span><b>{i.height ? `${num(i.height)} ${t('fv_cm')} / ${num(i.weight)} ${t('fv_kg')}` : '—'}</b></div>
         </div>

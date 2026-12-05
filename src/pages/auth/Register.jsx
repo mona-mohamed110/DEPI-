@@ -17,7 +17,7 @@ function Form() {
   const certInput = useRef(null);
   const nav = useNavigate();
   const [role, setRole] = useState('patient');
-  const [f, setF] = useState({ fullName: '', labName: '', email: '', phone: '', password: '', confirm: '', specialty: 'sp_internal', specialtyOther: '', license: '', terms: false, birthDate: '', blood: '', height: '', weight: '' });
+  const [f, setF] = useState({ fullName: '', labName: '', email: '', phone: '', password: '', confirm: '', specialty: 'sp_internal', specialtyOther: '', license: '', gender: '', terms: false, birthDate: '', blood: '', height: '', weight: '' });
   const [chronicIds, setChronicIds] = useState([]);
   const [chronicOther, setChronicOther] = useState('');
   const [cert, setCert] = useState(null);
@@ -32,6 +32,7 @@ function Form() {
     const er = {};
     if (f.fullName.trim().length < 3) er.fullName = t('rg_err_name');
     if (role === 'lab' && f.labName.trim().length < 3) er.labName = t('rg_err_name');
+    if (!['male', 'female'].includes(f.gender)) er.gender = t('rg_err_gender');
     if (!isEmail(f.email)) er.email = t('rg_err_email');
     if (!/^\d{11}$/.test(digits(f.phone).replace(/[\s-]/g, ''))) er.phone = t('rg_err_phone');
     if (!isStrongPassword(f.password)) er.password = t('rg_err_pass');
@@ -47,7 +48,7 @@ function Form() {
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      const r = await register({ role, fullName: f.fullName, email: f.email, phone: digits(f.phone).replace(/[\s-]/g, ''), password: f.password, extra: role === 'lab' ? f.labName : role === 'doctor' ? (f.specialty === 'sp_other' ? f.specialtyOther.trim().replace(/\s+/g, ' ') : f.specialty) : '', license: role === 'patient' ? '' : f.license,
+      const r = await register({ role, fullName: f.fullName, email: f.email, phone: digits(f.phone).replace(/[\s-]/g, ''), gender: f.gender, password: f.password, extra: role === 'lab' ? f.labName : role === 'doctor' ? (f.specialty === 'sp_other' ? f.specialtyOther.trim().replace(/\s+/g, ' ') : f.specialty) : '', license: role === 'patient' ? '' : f.license,
         ...(role === 'patient' ? { profile: { birthDate: f.birthDate, blood: f.blood, height: Number(digits(f.height)) || 0, weight: Number(digits(f.weight)) || 0, chronicIds, chronicOther: splitOther(chronicOther) } } : { certificate: cert }) });
       nav('/login', { replace: true, state: { email: f.email, registered: r?.status === 'pending' ? 'pending' : 'ok' } });
     } catch (x) { setApiErr(t(`err_${x.code}`) !== `err_${x.code}` ? t(`err_${x.code}`) : t('error')); setBusy(false); }
@@ -67,6 +68,10 @@ function Form() {
         <div className="auth-grid">
           <div className={role === 'lab' ? '' : 'full'}><label htmlFor="rg-name">{t('rg_name')}</label><input id="rg-name" value={f.fullName} maxLength={80} onChange={set('fullName')} autoComplete="name" /><Err k="fullName" /></div>
           {role === 'lab' && <div><label htmlFor="rg-lab">{t('rg_lab_name')}</label><input id="rg-lab" value={f.labName} maxLength={80} onChange={set('labName')} /><Err k="labName" /></div>}
+          <div className="full"><label>{t('rg_gender')}</label>
+            <div className="chips" role="radiogroup" aria-label={t('rg_gender')}>
+              {['male', 'female'].map((g) => <button type="button" role="radio" aria-checked={f.gender === g} key={g} className={`chip ${f.gender === g ? 'on' : ''}`} onClick={() => setF((x) => ({ ...x, gender: g }))}>{t(`g_${g}`)}</button>)}
+            </div><Err k="gender" /></div>
           <div><label htmlFor="rg-email">{t('rg_email')}</label><input id="rg-email" type="email" dir="ltr" value={f.email} maxLength={254} onChange={set('email')} autoComplete="email" /><Err k="email" /></div>
           <div><label htmlFor="rg-phone">{t('rg_phone')}</label><input id="rg-phone" dir="ltr" inputMode="tel" maxLength={11} value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: String(e.target.value).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 11) }))} placeholder="01xxxxxxxxx" autoComplete="tel" /><Err k="phone" /></div>
           {role === 'doctor' && <div className={f.specialty === 'sp_other' ? '' : 'full'}><label htmlFor="rg-sp">{t('rg_specialty')}</label><select id="rg-sp" value={f.specialty} onChange={set('specialty')}>{SPECIALTIES.map((s) => <option key={s.id} value={s.id}>{lang === 'ar' ? s.ar : s.en}</option>)}</select></div>}

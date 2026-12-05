@@ -124,6 +124,9 @@ const userSchema = new mongoose.Schema(
     // عدد الأيام بعد آخر روشتة التي تُعتبر فيها الزيارة "إعادة كشف" (للطبيب)
     followUpDays: { type: Number, default: 14, min: 1, max: 365 },
 
+    // النوع: male | female (فارغ للحسابات القديمة قبل إضافة الحقل)
+    gender: { type: String, enum: ["male", "female", ""], default: "" },
+
     // بيانات موظف الاستقبال
     doctorId: {
       type: mongoose.Schema.Types.ObjectId,

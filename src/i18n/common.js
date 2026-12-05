@@ -23,7 +23,7 @@ export const common = {
     confirm_delete: 'تأكيد الحذف', delete: 'حذف', remove: 'حذف', edit: 'تعديل', add: 'إضافة', view: 'عرض', no_results: 'لا توجد نتائج', back: 'رجوع',
     ago_min: 'منذ {n} دقيقة', ago_hour: 'منذ {n} ساعة', ago_day: 'منذ {n} يوم',
     // الحساب (مشترك)
-    pf_sub: 'بياناتك الشخصية الأساسية', pf_name: 'الاسم', pf_email: 'البريد الإلكتروني', pf_phone: 'رقم الهاتف', pf_role: 'نوع الحساب',
+    pf_sub: 'بياناتك الشخصية الأساسية', pf_name: 'الاسم', pf_email: 'البريد الإلكتروني', pf_phone: 'رقم الهاتف', gender: 'النوع', g_male: 'ذكر', g_female: 'أنثى', g_none: 'غير محدد', pf_role: 'نوع الحساب',
     role_patient: 'مريض', role_doctor: 'طبيب', role_lab: 'معمل', role_reception: 'موظف استقبال', role_admin: 'مدير النظام',
     acc_sub: 'كلمة المرور والأمان', acc_security: 'الأمان',
     ct_nav: 'تواصل مع الإدارة', ct_title: 'تواصل مع الإدارة', ct_sub: 'أرسل رسالة أو شكوى أو اقتراحًا، وسيرد عليك فريق الإدارة هنا في هذه الصفحة.',
@@ -65,7 +65,7 @@ export const common = {
     loading: 'Loading...', error: 'Something went wrong, try again', retry: 'Retry', save: 'Save', saved: 'Changes saved', cancel: 'Cancel', close: 'Close',
     confirm_delete: 'Confirm delete', delete: 'Delete', remove: 'Remove', edit: 'Edit', add: 'Add', view: 'View', no_results: 'No results', back: 'Back',
     ago_min: '{n} min ago', ago_hour: '{n} h ago', ago_day: '{n} d ago',
-    pf_sub: 'Your core personal information', pf_name: 'Name', pf_email: 'Email', pf_phone: 'Phone number', pf_role: 'Account type',
+    pf_sub: 'Your core personal information', pf_name: 'Name', pf_email: 'Email', pf_phone: 'Phone number', gender: 'Gender', g_male: 'Male', g_female: 'Female', g_none: 'Not set', pf_role: 'Account type',
     role_patient: 'Patient', role_doctor: 'Doctor', role_lab: 'Lab', role_reception: 'Receptionist', role_admin: 'System admin',
     acc_sub: 'Password and security', acc_security: 'Security',
     ct_nav: 'Contact admin', ct_title: 'Contact the administration', ct_sub: 'Send a message, complaint or suggestion. The admin team will reply here on this page.',

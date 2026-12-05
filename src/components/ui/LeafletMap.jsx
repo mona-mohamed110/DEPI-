@@ -62,11 +62,10 @@ export default function LeafletMap({ places = [], selectedId, onSelect, userPos,
       mk.on('click', () => cb.current.onSelect?.(p));
       mk.addTo(layer.current);
     });
-    const key = list.map((p) => p.id).join('|');
+    const key = list.map((p) => p.id).sort().join('|'); // مستقل عن الترتيب حتى لا يتغير التقريب عند إعادة الفرز
     if (key !== fitKey.current) {
       fitKey.current = key;
       const pts = list.map((p) => [p.lat, p.lng]);
-      if (hasPos(userPos)) pts.push([userPos.lat, userPos.lng]);
       if (pts.length === 1) m.setView(pts[0], 14);
       else if (pts.length > 1) m.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
     }
@@ -98,6 +97,23 @@ export default function LeafletMap({ places = [], selectedId, onSelect, userPos,
         me.current = L.circleMarker([userPos.lat, userPos.lng], { radius: 8, weight: 3, color: '#fff', fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
       }
     }
+  }, [userPos]);
+
+  // أول ما يظهر موقع المستخدم: قرّب عليه (ومعه أقرب مكان لو كان قريبًا)، ولا تُعِد التمركز عند سحب العلامة
+  const hadMe = useRef(false);
+  useEffect(() => {
+    const m = map.current;
+    const has = hasPos(userPos);
+    if (!m || picker) { hadMe.current = has; return; }
+    if (has && !hadMe.current) {
+      const u = [userPos.lat, userPos.lng];
+      let best = null, bd = Infinity;
+      places.filter(hasPos).forEach((p) => { const d = distanceKm(userPos, p); if (d < bd) { bd = d; best = p; } });
+      if (best && bd <= 8) m.fitBounds([u, [best.lat, best.lng]], { padding: [60, 60], maxZoom: 15 });
+      else m.setView(u, 14);
+    }
+    hadMe.current = has;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userPos]);
 
   // وضع الاختيار: دبوس واحد قابل للسحب

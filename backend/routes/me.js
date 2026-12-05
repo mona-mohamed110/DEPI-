@@ -15,6 +15,7 @@ function meData(user) {
     email: user.email,
     role: user.role,
     phone: user.phone,
+    gender: user.gender || "",
     status: user.status,
     twoFactor: user.twoFactor,
     queueOnly: !!user.queueOnly,
@@ -67,6 +68,13 @@ router.put("/me", requireAuth, async function (req, res) {
         return sendError(res, 400, "invalid_phone");
       }
       user.phone = ph;
+    }
+
+    if (body.gender !== undefined) {
+      if (!["male", "female"].includes(body.gender)) {
+        return sendError(res, 400, "invalid_data");
+      }
+      user.gender = body.gender;
     }
 
     const flags = user.role === "doctor" ? ["twoFactor", "queueOnly"] : ["twoFactor"];

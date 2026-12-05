@@ -20,6 +20,7 @@ function publicUser(user) {
     email: user.email,
     role: user.role,
     phone: user.phone,
+    gender: user.gender || "",
     status: user.status,
   };
 }
@@ -88,6 +89,11 @@ router.post("/register", uploadCertificate, async function (req, res) {
     }
 
     if (!body.fullName || !body.email || !body.password) {
+      return sendError(res, 400, "invalid_data");
+    }
+
+    // النوع إجباري: ذكر أو أنثى
+    if (!["male", "female"].includes(body.gender)) {
       return sendError(res, 400, "invalid_data");
     }
 
@@ -170,6 +176,7 @@ router.post("/register", uploadCertificate, async function (req, res) {
       email,
       password: hashedPassword,
       phone: phoneClean,
+      gender: body.gender,
       role,
       status,
       extra: body.extra || "",

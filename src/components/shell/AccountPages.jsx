@@ -62,17 +62,18 @@ export function PersonalCard({ className = 'card' }) {
   };
   const [form, setForm] = useState(null);
   const [err, setErr] = useState({});
-  const startEdit = (me) => { setErr({}); setForm({ name: L(me.name), email: me.email, phone: me.phone || '' }); };
+  const startEdit = (me) => { setErr({}); setForm({ name: L(me.name), email: me.email, phone: me.phone || '', gender: me.gender || '' }); };
   const save = async (e) => {
     e.preventDefault();
     const er = {};
     if (form.name.trim().length < 2) er.name = true;
     if (!isEmail(form.email)) er.email = true;
+    if (form.gender && !['male', 'female'].includes(form.gender)) er.gender = true;
     if (form.phone && !/^\d{11}$/.test(String(form.phone).replace(/[\s-]/g, ''))) er.phone = true;
     setErr(er);
     if (Object.keys(er).length) return;
     const me = await act(() => shared.updateMe(form), 'saved');
-    if (me) { state.setData(me); updateUser({ name: me.name, email: me.email, phone: me.phone }); setForm(null); }
+    if (me) { state.setData(me); updateUser({ name: me.name, email: me.email, phone: me.phone, gender: me.gender }); setForm(null); }
   };
 
   return (
@@ -103,6 +104,9 @@ export function PersonalCard({ className = 'card' }) {
               {err.email && <div className="err">{t('err_invalid_data')}</div>}
               <label>{t('pf_phone')}</label>
               <input dir="ltr" inputMode="tel" maxLength={11} value={form.phone} onChange={(e) => setForm({ ...form, phone: String(e.target.value).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 11) })} autoComplete="tel" />
+              <label>{t('gender')}</label>
+              <div className="chips">{['male', 'female'].map((g) => <button type="button" key={g} className={`chip ${form.gender === g ? 'on' : ''}`} aria-pressed={form.gender === g} onClick={() => setForm({ ...form, gender: g })}>{t(`g_${g}`)}</button>)}</div>
+              {err.gender && <div className="err">{t('err_invalid_data')}</div>}
               <div className="btn-row">
                 <button type="submit" className="btn">{t('save')}</button>
                 <button type="button" className="btn o" onClick={() => setForm(null)}>{t('cancel')}</button>
@@ -113,6 +117,7 @@ export function PersonalCard({ className = 'card' }) {
               <div className="row"><span className="m">{t('pf_name')}</span><b>{L(me.name)}</b></div>
               <div className="row"><span className="m">{t('pf_email')}</span><b dir="ltr">{me.email}</b></div>
               <div className="row"><span className="m">{t('pf_phone')}</span><b dir="ltr">{me.phone || '—'}</b></div>
+              <div className="row"><span className="m">{t('gender')}</span><b>{me.gender ? t(`g_${me.gender}`) : t('g_none')}</b></div>
               <div className="row"><span className="m">{t('pf_role')}</span><b>{t(`role_${me.role}`)}</b></div>
               <div className="btn-row"><button type="button" className="btn" onClick={() => startEdit(me)}>{t('edit')}</button></div>
             </>

@@ -5,7 +5,7 @@ import { BLOOD_TYPES } from '../../config/catalog.js';
 import { sha256, isEmail, isStrongPassword, clean } from '../../api/security.js';
 import { REQUIRE_LICENSE_APPROVAL } from '../../config/env.js';
 
-export const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, status: u.status });
+export const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, gender: u.gender || '', status: u.status });
 const findByEmail = (db, email) => db.users.find((u) => u.email.toLowerCase() === String(email || '').toLowerCase());
 const passOk = async (u, pw) => (u.passHash ? (await sha256(pw)) === u.passHash : u.password === pw);
 
@@ -21,9 +21,10 @@ r.post('/auth/login', async ({ body, db }) => {
 }, true);
 
 r.post('/auth/register', async ({ body, db }) => {
-  const { role, fullName, email, phone, password, extra, license, profile = {}, files = [] } = body;
+  const { role, fullName, email, phone, password, extra, license, gender, profile = {}, files = [] } = body;
   if (!/^\d{11}$/.test(String(phone || '').replace(/[\s-]/g, ''))) fail(400, 'invalid_phone');
   if (!['patient', 'doctor', 'lab'].includes(role)) fail(400, 'invalid_data');
+  if (!['male', 'female'].includes(gender)) fail(400, 'invalid_data');
   if (clean(fullName).length < 3 || !isEmail(email) || !isStrongPassword(password)) fail(400, 'invalid_data');
   if (findByEmail(db, email)) fail(409, 'email_exists');
   const needsLicense = role !== 'patient';
@@ -34,7 +35,7 @@ r.post('/auth/register', async ({ body, db }) => {
     if (profile.blood && !BLOOD_TYPES.includes(profile.blood)) fail(400, 'invalid_data');
   }
   const user = {
-    id: uid('u'), role, email: String(email).toLowerCase(), phone: clean(phone, 20), passHash: await sha256(password),
+    id: uid('u'), role, email: String(email).toLowerCase(), phone: clean(phone, 20), gender, passHash: await sha256(password),
     name: role === 'lab' && extra ? clean(extra, 80) : clean(fullName, 80), extra: clean(extra, 80),
     status: needsLicense && REQUIRE_LICENSE_APPROVAL ? 'pending' : 'active', createdAt: new Date().toISOString(),
     twoFactor: false,
@@ -102,6 +103,7 @@ r.put('/me', ({ body, user, db }) => {
     patch.email = String(body.email).toLowerCase();
   }
   if (body.phone !== undefined) patch.phone = clean(body.phone, 20);
+  if (body.gender !== undefined) { if (!['male', 'female'].includes(body.gender)) fail(400, 'invalid_data'); patch.gender = body.gender; }
   ['twoFactor', ...(user.role === 'doctor' ? ['queueOnly'] : [])].forEach((k) => { if (typeof body[k] === 'boolean') patch[k] = body[k]; });
   Object.assign(user, patch); save();
   return { ...publicUser(user), twoFactor: user.twoFactor, queueOnly: !!user.queueOnly };

@@ -44,7 +44,7 @@ export default function Accounts() {
         <Async state={state}>{() => list.length === 0 ? <div className="state">{t('adm_none')}</div> : list.map((a) => (
           <div className="row" key={a.id}>
             <div className="av">{L(a.name).replace(/^(د\.|Dr\.)\s*/, '').charAt(0)}</div>
-            <div className="m"><b>{L(a.name)}</b><small><span dir="ltr">{a.email}</span> · {t(ROLE[a.role])}</small></div>
+            <div className="m"><b>{L(a.name)}</b><small><span dir="ltr">{a.email}</span> · {t(ROLE[a.role])}{a.role === 'reception' && a.doctorName ? <> · {t('adm_rc_of')} <b>{L(a.doctorName)}</b></> : null}</small></div>
             <span className={`badge ${a.active ? 'ok' : 'wn'}`}>{a.active ? t('adm_on') : a.rejected ? t('adm_lic_rejected') : a.pending ? t('adm_pending') : t('adm_off')}</span>
             <Switch on={a.active} label={L(a.name)} onChange={(v) => (v ? set(a, true) : setConfirm(a.id))} />
             {confirm === a.id && <ConfirmForm message={`${t('adm_stop_ask')} ${L(a.name)}؟`} confirmLabel={t('adm_stop_yes')} busy={busy} onConfirm={() => set(a, false)} onCancel={() => setConfirm(null)} />}
