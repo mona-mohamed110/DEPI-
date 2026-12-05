@@ -13,7 +13,7 @@ const getPosition = () => new Promise((resolve) => {
   navigator.geolocation.getCurrentPosition(
     (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
     () => resolve(null),
-    { timeout: 8000, maximumAge: 300000 },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
   );
 });
 

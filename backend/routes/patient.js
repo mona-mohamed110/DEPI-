@@ -931,6 +931,7 @@ router.get("/prescriptions", async (req, res) => {
 
     const data = prescriptions.map((rx) => ({
       id: rx._id.toString(),
+      doctorId: rx.doctorId?._id ? rx.doctorId._id.toString() : "",
       doctor: rx.doctorId?.name || "",
       specialty: specialtyView(rx.doctorId?.specialty || rx.doctorId?.extra),
       visit: rx.visit,

@@ -28,7 +28,7 @@ const icon = (type, active) => L.divIcon({
   iconAnchor: [17 * (active ? 1.25 : 1), 44 * (active ? 1.25 : 1)],
 });
 
-export default function LeafletMap({ places = [], selectedId, onSelect, userPos, picker = false, value, onPick, height, className = '', label = (p) => p.name }) {
+export default function LeafletMap({ places = [], selectedId, onSelect, userPos, onUserMove, picker = false, value, onPick, height, className = '', label = (p) => p.name }) {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -36,7 +36,7 @@ export default function LeafletMap({ places = [], selectedId, onSelect, userPos,
   const pick = useRef(null);
   const fitKey = useRef('');
   const cb = useRef({});
-  cb.current = { onSelect, onPick, label };
+  cb.current = { onSelect, onPick, label, onUserMove };
 
   // إنشاء الخريطة مرة واحدة
   useEffect(() => {
@@ -45,6 +45,7 @@ export default function LeafletMap({ places = [], selectedId, onSelect, userPos,
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     if (picker) m.on('click', (e) => cb.current.onPick?.(e.latlng.lat, e.latlng.lng));
+    else m.on('click', (e) => cb.current.onUserMove?.(e.latlng.lat, e.latlng.lng));
     const t = setTimeout(() => m.invalidateSize(), 150);
     return () => { clearTimeout(t); m.remove(); map.current = null; me.current = null; pick.current = null; fitKey.current = ''; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +87,16 @@ export default function LeafletMap({ places = [], selectedId, onSelect, userPos,
     if (!m) return;
     if (me.current) { me.current.remove(); me.current = null; }
     if (hasPos(userPos)) {
-      me.current = L.circleMarker([userPos.lat, userPos.lng], { radius: 8, weight: 3, color: '#fff', fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
+      if (cb.current.onUserMove) {
+        // علامة قابلة للسحب لتصحيح الموقع يدويًا
+        me.current = L.marker([userPos.lat, userPos.lng], {
+          draggable: true, zIndexOffset: 2000, keyboard: false,
+          icon: L.divIcon({ className: 'lf-me', html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 0 0 2px #16a34a,0 2px 6px rgba(0,0,0,.35)"></span>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+        }).addTo(m);
+        me.current.on('dragend', () => { const p = me.current.getLatLng(); cb.current.onUserMove?.(p.lat, p.lng); });
+      } else {
+        me.current = L.circleMarker([userPos.lat, userPos.lng], { radius: 8, weight: 3, color: '#fff', fillColor: '#16a34a', fillOpacity: 1 }).addTo(m);
+      }
     }
   }, [userPos]);
 
