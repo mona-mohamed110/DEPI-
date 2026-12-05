@@ -31,7 +31,7 @@ r.get('/doctor/patients/:id/file', (ctx) => {
   const p = patientOf(ctx.db, u.id);
   const log = p.permissions.log; log.unshift({ id: uid('l'), who: ctx.user.name, action: { ar: 'اطلع على الملف الطبي', en: 'Viewed the medical file' }, at: new Date().toISOString() }); save();
   return {
-    id: u.id, name: u.name, info: { ...p.info, age: ageFrom(p.info.birthDate) }, chronic: p.chronic, history: p.history, reports: p.reports,
+    id: u.id, name: u.name, info: { ...p.info, age: ageFrom(p.info.birthDate), gender: u.gender || '' }, chronic: p.chronic, history: p.history, reports: p.reports,
     prescriptions: [...p.prescriptions].sort((a, b) => new Date(b.date) - new Date(a.date)), results: [...p.results].sort((a, b) => new Date(b.date) - new Date(a.date)),
   };
 });
@@ -58,7 +58,7 @@ r.post('/doctor/exams', (ctx) => {
     const age = ageFrom(rec.info.birthDate);
     tests.forEach((name) => {
       const cat = TEST_CATALOG.find((c) => c.ar === name || c.en === name);
-      reqs.unshift({ id: Math.max(1000, ...reqs.map((x) => x.id)) + 1, name: typeof pu.name === 'object' ? pu.name.ar : pu.name, patientId, age: age ?? 0, sex: 'male', phone: pu.phone || '', test: cat ? cat.ar : name, kind: cat?.kind || 'lab', doctor: user.name, status: 'new', createdAt: new Date().toISOString() });
+      reqs.unshift({ id: Math.max(1000, ...reqs.map((x) => x.id)) + 1, name: typeof pu.name === 'object' ? pu.name.ar : pu.name, patientId, age: age ?? 0, sex: pu.gender === 'female' ? 'female' : pu.gender === 'male' ? 'male' : 'unknown', phone: pu.phone || '', test: cat ? cat.ar : name, kind: cat?.kind || 'lab', doctor: user.name, status: 'new', createdAt: new Date().toISOString() });
     });
   }
   // إنهاء حجز اليوم لو موجود

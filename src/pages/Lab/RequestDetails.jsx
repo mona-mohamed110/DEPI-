@@ -46,7 +46,7 @@ export default function RequestDetails() {
               <h2>{t("patientData")}</h2>
               <div className="row"><span className="m">{t("name")}</span><b>{q.name}</b></div>
               <div className="row"><span className="m">{t("age")}</span><b>{t("years", { n: q.age })}</b></div>
-              <div className="row"><span className="m">{t("sex")}</span><b>{t(q.sex)}</b></div>
+              <div className="row"><span className="m">{t("sex")}</span><b>{q.sex === 'male' || q.sex === 'female' ? t(q.sex) : '—'}</b></div>
               <div className="row"><span className="m">{t("phone")}</span><b dir="ltr">{q.phone}</b></div>
             </div>
           </div>

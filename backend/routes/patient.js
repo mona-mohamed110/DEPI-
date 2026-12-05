@@ -298,7 +298,7 @@ router.post("/appointments", async (req, res) => {
         patientId: req.user._id,
         bookingId: booking._id,
         name: req.user.name,
-        sex: "unknown",
+        sex: req.user.gender === "female" ? "female" : req.user.gender === "male" ? "male" : "unknown",
         age,
         phone: req.user.phone || "",
         test: test || "تحليل",
@@ -669,7 +669,7 @@ router.get("/medical-file", async (req, res) => {
     const patientId = req.user._id;
 
     const [user, record] = await Promise.all([
-      User.findById(patientId).select("profile"),
+      User.findById(patientId).select("profile gender"),
       MedicalRecord.findOne({ patientId }),
     ]);
 
@@ -699,6 +699,7 @@ router.get("/medical-file", async (req, res) => {
     return res.json({
       info: {
         age,
+        gender: user.gender || "",
         blood: profile.blood || "",
         height: profile.height || "",
         weight: profile.weight || "",

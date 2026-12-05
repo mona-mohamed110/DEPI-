@@ -59,6 +59,8 @@ function accountRow(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    // موظف الاستقبال: اسم الطبيب التابع له (إن وُجد populate)
+    doctorName: user.role === "reception" && user.doctorId && user.doctorId.name ? user.doctorId.name : "",
     // الحساب المعلّق (pending) لا يستطيع الدخول، فلا يُعرض كمفعّل
     active: user.status === "active",
     pending: user.status === "pending",
@@ -369,7 +371,8 @@ router.get("/accounts", async (req, res) => {
     const users = await User.find({
       role: { $ne: "admin" },
     })
-      .select("name email role status licenseStatus")
+      .select("name email role status licenseStatus doctorId")
+      .populate("doctorId", "name")
       .sort({ _id: -1 });
 
     return res.json(users.map(accountRow));

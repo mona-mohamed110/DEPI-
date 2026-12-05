@@ -9,6 +9,7 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const validBirth = (s) => isDate(s) && new Date(s) < new Date() && new Date(s).getFullYear() > 1900;
 
 const infoView = (p) => ({ ...p.info, age: ageFrom(p.info.birthDate) });
+const sexOf = (u) => (u && (u.gender === 'female' || u.gender === 'male') ? u.gender : 'unknown');
 const appt = (db, b) => {
   const pl = place(db, b.providerId);
   return { id: b.id, kind: b.kind, providerId: b.providerId, doctor: pl?.name || '', specialty: pl?.specialty || '', date: b.date, time: b.time, status: b.status, test: b.test || null };
@@ -42,7 +43,7 @@ r.put('/patient/profile', (ctx) => {
   return { ...infoView(p), chronic: p.chronic, chronicIds: chronicToIds(p.chronic), chronicOther: chronicOtherOf(p.chronic) };
 });
 
-r.get('/patient/medical-file', (ctx) => { const p = P(ctx); return { info: infoView(p), chronic: p.chronic, history: [...p.history].sort((a, b) => String(b.date).localeCompare(String(a.date))), reports: [...p.reports].sort(byDate('date')) }; });
+r.get('/patient/medical-file', (ctx) => { const p = P(ctx); return { info: { ...infoView(p), gender: ctx.user.gender || '' }, chronic: p.chronic, history: [...p.history].sort((a, b) => String(b.date).localeCompare(String(a.date))), reports: [...p.reports].sort(byDate('date')) }; });
 
 // ---- التاريخ المرضي: إضافة وتعديل ----
 const histBody = (b) => {
@@ -103,7 +104,7 @@ r.post('/patient/appointments', (ctx) => {
     if (!lab || !tn) fail(400, 'invalid_data');
     b.test = tn; b.status = 'pending';
     const age = ageFrom(patientOf(db, user.id).info.birthDate);
-    lab.requests.unshift({ id: Math.max(1000, ...lab.requests.map((x) => x.id)) + 1, name: typeof user.name === 'object' ? user.name.ar : user.name, patientId: user.id, age: age ?? 0, sex: 'male', phone: user.phone || '', test: tn, kind: /أشعة|رنين|موجات/.test(tn) ? 'xray' : 'lab', doctor: null, status: 'new', bookingId: b.id, date, time, createdAt: nowIso() });
+    lab.requests.unshift({ id: Math.max(1000, ...lab.requests.map((x) => x.id)) + 1, name: typeof user.name === 'object' ? user.name.ar : user.name, patientId: user.id, age: age ?? 0, sex: sexOf(user), phone: user.phone || '', test: tn, kind: /أشعة|رنين|موجات/.test(tn) ? 'xray' : 'lab', doctor: null, status: 'new', bookingId: b.id, date, time, createdAt: nowIso() });
   } else if (b.status === 'confirmed') {
     // ربط: تأكيد تلقائي = إذن للدكتور
     grantDoctor(db, user.id, doctorId);

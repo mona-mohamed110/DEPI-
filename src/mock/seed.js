@@ -26,12 +26,12 @@ const notif = { twoFactor: true };
 
 export function buildSeed() {
   const users = [
-    { id: 'u_patient', role: 'patient', name: ar('منى محمد', 'Mona Mohamed'), email: 'patient@shefaa.com', password: 'Patient@123', phone: '01012345678', status: 'active', createdAt: ago(900), ...notif },
-    { id: 'u_patient2', role: 'patient', name: ar('أحمد حسن', 'Ahmed Hassan'), email: 'patient2@shefaa.com', password: 'Patient@123', phone: '01112223344', status: 'active', createdAt: ago(700), ...notif },
-    { id: 'u_doctor', role: 'doctor', name: ar('د. أحمد سمير', 'Dr. Ahmed Samir'), email: 'doctor@shefaa.com', password: 'Doctor@123', phone: '01000000000', status: 'active', createdAt: ago(2000), ...notif },
-    { id: 'u_doctor2', role: 'doctor', name: ar('د. سارة علي', 'Dr. Sara Ali'), email: 'sara@shefaa.com', password: 'Doctor@123', phone: '01055555555', status: 'active', createdAt: ago(1800), ...notif },
-    { id: 'u_lab', role: 'lab', name: ar('معمل الأمل', 'Al-Amal Lab'), email: 'lab@shefaa.com', password: 'Lab@12345', phone: '0502345678', status: 'active', createdAt: ago(1500), ...notif },
-    { id: 'u_reception', role: 'reception', name: ar('أمل محروس', 'Amal Mahrous'), email: 'reception@shefaa.com', password: 'Reception@123', phone: '01077777777', status: 'active', createdAt: ago(600), doctorId: 'u_doctor', ...notif },
+    { id: 'u_patient', gender: 'female', role: 'patient', name: ar('منى محمد', 'Mona Mohamed'), email: 'patient@shefaa.com', password: 'Patient@123', phone: '01012345678', status: 'active', createdAt: ago(900), ...notif },
+    { id: 'u_patient2', gender: 'male', role: 'patient', name: ar('أحمد حسن', 'Ahmed Hassan'), email: 'patient2@shefaa.com', password: 'Patient@123', phone: '01112223344', status: 'active', createdAt: ago(700), ...notif },
+    { id: 'u_doctor', gender: 'male', role: 'doctor', name: ar('د. أحمد سمير', 'Dr. Ahmed Samir'), email: 'doctor@shefaa.com', password: 'Doctor@123', phone: '01000000000', status: 'active', createdAt: ago(2000), ...notif },
+    { id: 'u_doctor2', gender: 'female', role: 'doctor', name: ar('د. سارة علي', 'Dr. Sara Ali'), email: 'sara@shefaa.com', password: 'Doctor@123', phone: '01055555555', status: 'active', createdAt: ago(1800), ...notif },
+    { id: 'u_lab', gender: 'male', role: 'lab', name: ar('معمل الأمل', 'Al-Amal Lab'), email: 'lab@shefaa.com', password: 'Lab@12345', phone: '0502345678', status: 'active', createdAt: ago(1500), ...notif },
+    { id: 'u_reception', gender: 'female', role: 'reception', name: ar('أمل محروس', 'Amal Mahrous'), email: 'reception@shefaa.com', password: 'Reception@123', phone: '01077777777', status: 'active', createdAt: ago(600), doctorId: 'u_doctor', ...notif },
     { id: 'u_admin', role: 'admin', name: ar('مدير النظام', 'System Admin'), email: 'admin@shefaa.com', password: 'Admin@123', phone: '01099999999', status: 'active', createdAt: ago(3000), ...notif },
   ];
 

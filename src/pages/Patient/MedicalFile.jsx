@@ -65,6 +65,7 @@ const open = async (r) => {
             <div className="info-grid">
               <div className="row"><span className="c">{t('age')}</span><b>{d.info.age != null ? t('years', { n: num(d.info.age) }) : '—'}</b></div>
               <div className="row"><span className="c">{t('name')}</span><b>{L(user.name)}</b></div>
+              <div className="row"><span className="c">{t('gender')}</span><b>{d.info.gender ? t(`g_${d.info.gender}`) : '—'}</b></div>
               <div className="row"><span className="c">{t('blood')}</span><b dir="ltr">{d.info.blood || '—'}</b></div>
               <div className="row"><span className="c">{t('height_weight')}</span><b>{d.info.height ? `${num(d.info.height)} ${t('cm')} / ${num(d.info.weight)} ${t('kg')}` : '—'}</b></div>
             </div>

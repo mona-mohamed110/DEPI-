@@ -29,12 +29,12 @@ r.post('/admin/licenses/:id/reject', ({ db, params, body }) => {
   if (clean(body.reason).length < 2) fail(400, 'invalid_data');
   l.status = 'no'; l.reason = clean(body.reason, 200); save(); return l;
 });
-const toRow = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: u.status !== 'disabled' });
-r.get('/admin/accounts', ({ db }) => [...db.users.filter((u) => u.role !== 'admin').map(toRow), ...db.extraAccounts.map((u) => ({ ...toRow(u) }))]);
+const toRow = (u, db) => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: u.status !== 'disabled', doctorName: u.role === 'reception' ? ((db.users.find((d) => d.id === u.doctorId) || {}).name) || '' : '' });
+r.get('/admin/accounts', ({ db }) => [...db.users.filter((u) => u.role !== 'admin').map((u) => toRow(u, db)), ...db.extraAccounts.map((u) => toRow(u, db))]);
 r.patch('/admin/accounts/:id', ({ db, params, body }) => {
   const u = db.users.find((x) => x.id === params.id) || db.extraAccounts.find((x) => x.id === params.id);
   if (!u || u.role === 'admin') fail(404, 'not_found');
   u.status = body.active ? 'active' : 'disabled';
   if (!body.active) Object.keys(db.sessions).forEach((t) => { if (db.sessions[t].userId === u.id) delete db.sessions[t]; });
-  save(); return toRow(u);
+  save(); return toRow(u, db);
 });

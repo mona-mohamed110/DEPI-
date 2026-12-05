@@ -869,7 +869,7 @@ router.get("/patients/:id/file", async (req, res) => {
         User.findOne({
           _id: id,
           role: "patient",
-        }).select("name phone profile password createdByDoctor"),
+        }).select("name phone gender profile password createdByDoctor"),
 
         MedicalRecord.findOne({ patientId: id }).lean(),
 
@@ -903,6 +903,7 @@ router.get("/patients/:id/file", async (req, res) => {
       info: {
         birthDate: profile.birthDate || "",
         age: getAge(profile.birthDate),
+        gender: patient.gender || "",
         blood: profile.blood || "",
         height: profile.height || "",
         weight: profile.weight || "",
