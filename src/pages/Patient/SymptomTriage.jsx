@@ -86,9 +86,10 @@ export default function SymptomTriage() {
               <h2>{t('sym_result_title')}</h2>
               <span className="badge mu">{t(res.source === 'ai' ? 'sym_src_ai' : 'sym_src_rules')}</span>
             </div>
+            {res.source !== 'ai' && res.aiError && <small className="sub" dir="ltr" style={{ display: 'block', margin: '-6px 0 10px' }}>AI: {res.aiError}</small>}
             <div className="row">
               <div className="res-icon"><Icon name="bot" size={22} /></div>
-              <div className="m"><b>{L(res.summary)}</b><small>{t('sym_severity')}: <span className={`sev ${res.severity}`}>{t(`sev_${res.severity}`)}</span></small></div>
+              <div className="m"><b>{t('sym_severity')}: <span className={`sev ${res.severity}`}>{t(`sev_${res.severity}`)}</span></b></div>
             </div>
             {!res.emergency && res.advice && (
               <div className="tri-advice"><b>{t('sym_advice')}</b><p>{L(res.advice)}</p></div>
@@ -105,33 +106,6 @@ export default function SymptomTriage() {
                   <div className="chips">
                     {q.opts.map((o, k) => <button type="button" key={k} className="chip" disabled={busy} onClick={() => answer(q, o)}>{L(o)}</button>)}
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {res.tests?.length > 0 && (
-            <div className="card" style={{ marginTop: 16 }}>
-              <h2>{t('sym_tests_title')}</h2>
-              <p className="sub" style={{ margin: '0 0 6px' }}>{t('sym_tests_note')}</p>
-              {res.tests.map((x) => (
-                <div className="tri-spec" key={x.ar}>
-                  <div className="tri-spec-h">
-                    <Icon name={x.kind === 'xray' ? 'scan' : 'flask'} size={18} />
-                    <b>{L(x)}</b>
-                    <span className="badge mu">{t(x.kind === 'xray' ? 'sym_kind_xray' : 'sym_kind_lab')}</span>
-                  </div>
-                  {x.labs.length === 0 ? <div className="sub tri-none">{t('sym_no_labs')}</div> : x.labs.map((l) => (
-                    <div className="row" key={l.id}>
-                      <div className="av">{L(l.name).charAt(0)}</div>
-                      <div className="m">
-                        <b>{L(l.name)}</b>
-                        <small>{L(l.address)}{l.distanceKm != null ? ` · ${num(l.distanceKm)} ${t('sym_dist')}` : ''}</small>
-                      </div>
-                      <Link className="btn s" to="/patient/booking" state={{ selectedDoctor: l, test: x.ar }}>{t('sym_book_one')}</Link>
-                    </div>
-                  ))}
-                  {x.labCount > x.labs.length && <small className="sub">{t('sym_more_labs').replace('{n}', num(x.labCount - x.labs.length))}</small>}
                 </div>
               ))}
             </div>
@@ -162,6 +136,33 @@ export default function SymptomTriage() {
               </div>
             ))}
           </div>
+          {res.tests?.length > 0 && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <h2>{t('sym_tests_title')}</h2>
+              <p className="sub" style={{ margin: '0 0 6px' }}>{t('sym_tests_note')}</p>
+              {res.tests.map((x) => (
+                <div className="tri-spec" key={x.ar}>
+                  <div className="tri-spec-h">
+                    <Icon name={x.kind === 'xray' ? 'scan' : 'flask'} size={18} />
+                    <b>{L(x)}</b>
+                    <span className="badge mu">{t(x.kind === 'xray' ? 'sym_kind_xray' : 'sym_kind_lab')}</span>
+                  </div>
+                  {x.labs.length === 0 ? <div className="sub tri-none">{t('sym_no_labs')}</div> : x.labs.map((l) => (
+                    <div className="row" key={l.id}>
+                      <div className="av">{L(l.name).charAt(0)}</div>
+                      <div className="m">
+                        <b>{L(l.name)}</b>
+                        <small>{L(l.address)}{l.distanceKm != null ? ` · ${num(l.distanceKm)} ${t('sym_dist')}` : ''}</small>
+                      </div>
+                      <Link className="btn s" to="/patient/booking" state={{ selectedDoctor: l, test: x.ar }}>{t('sym_book_one')}</Link>
+                    </div>
+                  ))}
+                  {x.labCount > x.labs.length && <small className="sub">{t('sym_more_labs').replace('{n}', num(x.labCount - x.labs.length))}</small>}
+                </div>
+              ))}
+            </div>
+          )}
+
         </div>
       )}
     </section>

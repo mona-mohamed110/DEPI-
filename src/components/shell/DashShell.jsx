@@ -9,6 +9,7 @@ import Icon from '../Icon.jsx';
 import BrandLogo from '../BrandLogo.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import NotificationBell from './NotificationBell.jsx';
+import AlertNotifier from './AlertNotifier.jsx';
 
 // الهيكل المشترك لكل اللوحات (lab / patient / doctor / reception / admin): سايدبار + محتوى + توست
 // root: اسم الكلاس الجذري لكل جزء (مثلاً lab-app) — كل جزء له ملف CSS خاص به
@@ -57,7 +58,7 @@ function Frame({ root, items, links, badges = {}, children }) {
           {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
       </button>
-      {root === 'patient-app' && <NotificationBell />}
+      {root === 'patient-app' ? <NotificationBell /> : <AlertNotifier />}
       <div className={`side-backdrop${open ? ' open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={`side${open ? ' open' : ''}`} onClick={(e) => { if (e.target.closest && e.target.closest('a')) setOpen(false); }}>
         <div className="logo">

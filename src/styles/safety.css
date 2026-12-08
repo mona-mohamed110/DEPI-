@@ -1,0 +1,73 @@
+/* أدويتي الحالية + بطاقة الطوارئ + تثبيت التطبيق */
+.md-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--mu,#64748b);margin:0 0 12px;font-size:.92rem}
+.md-warn{background:var(--wn2);border:1px solid var(--wn);color:var(--tx);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.md-warn h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--wn);font-size:1.05rem}
+.md-warn-item{margin-bottom:12px}
+.md-warn-item ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.md-warn-item li{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+.md-warn-item li small,.md-by{color:var(--mu,#64748b)}
+.md-warn p{margin:6px 0 0;font-size:.88rem}
+.md-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.md-card{padding:16px!important;display:flex;flex-direction:column;gap:8px}
+.md-card.flag{border-color:var(--wn)!important}
+.md-top{display:flex;align-items:center;gap:10px}
+.md-top b{flex:1;min-width:0;overflow-wrap:anywhere}
+.md-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--pr2);color:var(--pr);flex:none}
+.md-tag{background:var(--wn2);color:var(--wn);border:1px solid var(--wn);border-radius:999px;padding:1px 10px;font-size:.78rem}
+.md-sci{font-size:.85rem;color:var(--mu,#64748b);text-align:start}
+.md-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.md-card dt{color:var(--mu,#64748b)}.md-card dd{margin:0}
+
+.em-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.em-wrap{grid-template-columns:1fr}}
+.em-qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--bd)}
+.em-qrbox h2{margin:0}
+.em-qr{background:#fff;border-radius:12px;padding:6px;max-width:100%;height:auto;border:1px solid var(--bd)}
+.em-scan,.em-tip,.hint{color:var(--mu,#64748b);font-size:.88rem;margin:0;text-align:center}
+.hint{text-align:start;margin:8px 0}
+.em-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.em-regen{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px}
+.em-regen small{color:var(--mu,#64748b)}
+.btn.dng{color:var(--dg)!important;border-color:var(--dg)!important}
+.em-off{color:var(--mu,#64748b);margin:14px 0 0}
+.em-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.em-tag{display:inline-flex;align-items:center;gap:6px;background:var(--dg2);color:var(--dg);border:1px solid var(--dg);border-radius:999px;padding:3px 12px;font-size:.9rem}
+.em-tag button{border:0;background:none;color:inherit;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
+.em-add{display:flex;gap:8px}.em-add input{flex:1;min-width:0}
+.em-wrap .row .m small{display:block;color:var(--mu,#64748b)}
+
+/* الصفحة العامة */
+.ec-app{min-height:100vh;background:var(--bg)}
+.ec-main{display:flex;justify-content:center;padding:16px}
+.ec-card{width:100%;max-width:520px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;box-shadow:var(--shadow);color:var(--tx)}
+.ec-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ec-head h1{flex:1;font-size:1.15rem;margin:0}
+.ec-logo{height:44px;width:auto;flex:none}
+.ec-brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd,rgba(127,127,127,.25));font-size:.85rem;font-weight:600}
+.ec-logo-s{height:26px;width:auto}
+.ec-cross{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--dg);color:#fff;font-weight:800;font-size:1.5rem;line-height:1}
+.ec-lang{border:1px solid var(--bd);background:none;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}
+.ec-card .ec-name{font-size:1.5rem;margin:6px 0 14px}
+.ec-top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ec-top>div{flex:1;min-width:90px;background:var(--pr2);border-radius:12px;padding:10px 12px}
+.ec-top small{display:block;color:var(--mu,#64748b)}.ec-top b{font-size:1.15rem}
+.ec-blood{background:var(--dg2)!important;color:var(--dg)}.ec-blood b{font-size:1.8rem!important}
+.ec-sec{border-top:1px solid var(--bd);padding:12px 0}
+.ec-sec h3{margin:0 0 6px;font-size:1rem}
+.ec-sec ul{margin:0;padding-inline-start:20px}.ec-sec p{margin:0 0 8px}
+.ec-danger h3{color:var(--dg)}
+.ec-call{display:flex!important;text-decoration:none;justify-content:center}
+.ec-msg{text-align:center;padding:24px 8px;color:var(--mu,#64748b)}
+.ec-foot{font-size:.8rem;color:var(--mu,#64748b);margin:14px 0 0}
+
+/* تثبيت التطبيق */
+.pwa-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0}
+.pwa-note{color:var(--mu,#64748b);font-size:.88rem;margin:6px 0}
+.pwa-ok{color:var(--ok)}
+
+@media print{
+  body *{visibility:hidden!important}
+  .em-sheet,.em-sheet *{visibility:visible!important}
+  .em-sheet{position:absolute;inset:0 auto auto 0;width:100%;border:0!important;background:#fff!important;color:#000!important}
+  .em-actions,.em-regen,.em-tip{display:none!important}
+}

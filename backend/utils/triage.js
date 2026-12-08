@@ -5,7 +5,7 @@
 //  2) نموذج ذكاء اصطناعي اختياري (Claude) إذا ضُبط ANTHROPIC_API_KEY في backend/.env.
 //     النموذج يُحسّن الفهم والترتيب فقط، وقواعد الطوارئ تبقى هي الحَكَم (لا يمكن للنموذج تخفيفها).
 // هذا ليس تشخيصاً طبياً؛ الهدف توجيه المريض للتخصص والطبيب المناسب.
-const { SPECIALTIES } = require("../data/catalog");
+const { SPECIALTIES, TEST_INFO } = require("../data/catalog");
 
 const SPEC_BY_ID = new Map(SPECIALTIES.map((s) => [s.id, s]));
 
@@ -32,7 +32,7 @@ const RULES = [
     ask: [Q("هل يصاحب الصداع قيء أو تشوش في الرؤية؟", "Is the headache accompanied by vomiting or blurred vision?", [["نعم", "Yes"], ["لا", "No"]])] },
   { id: "dizzy", tests: ["صورة دم كاملة CBC", "سكر صائم"], name: D("الدوخة", "dizziness"), kw: ["دوخه", "دوار", "دايخ", "دوخان", "vertigo", "dizz", "lightheaded"], specs: [["sp_neuro", 2], ["sp_ent", 2], ["sp_cardio", 1], ["sp_internal", 1]], sev: 1,
     ask: [Q("هل الدوخة تأتي مع الحركة أو تغيير الوضعية؟", "Does the dizziness come with movement or changing position?", [["نعم", "Yes"], ["لا، مستمرة", "No, constant"]])] },
-  { id: "chestpain", tests: ["رسم قلب (ECG)", "تروبونين (أنزيمات القلب)", "أشعة سينية على الصدر"], name: D("ألم الصدر", "chest pain"), kw: ["الم في الصدر", "وجع في الصدر", "الم الصدر", "وجع صدري", "ضيق في الصدر", "ضغط على الصدر", "كتمه في الصدر", "chest pain", "chest tight", "chest pressure"], specs: [["sp_cardio", 3.5], ["sp_chest", 1.5], ["sp_gastro", 1], ["sp_internal", 1]], sev: 2,
+  { id: "chestpain", tests: ["رسم قلب (ECG)", "تروبونين (أنزيمات القلب)", "أشعة سينية على الصدر"], name: D("ألم الصدر", "chest pain"), kw: ["الم في الصدر", "وجع في الصدر", "الم الصدر", "الم صدر", "وجع صدر", "وجع صدري", "ضيق في الصدر", "ضغط على الصدر", "كتمه في الصدر", "chest pain", "chest tight", "chest pressure"], specs: [["sp_cardio", 3.5], ["sp_chest", 1.5], ["sp_gastro", 1], ["sp_internal", 1]], sev: 2,
     ask: [Q("هل الألم يمتد للذراع أو الفك أو يصاحبه عرق وضيق نفس؟", "Does the pain spread to the arm/jaw, or come with sweating and breathlessness?", [["نعم", "Yes"], ["لا", "No"]])] },
   { id: "palp", tests: ["رسم قلب (ECG)", "وظائف الغدة الدرقية (TSH)", "صورة دم كاملة CBC", "إيكو على القلب"], name: D("خفقان القلب", "palpitations"), kw: ["خفقان", "دقات القلب سريعه", "قلبي بيدق", "قلبي سريع", "palpitation", "racing heart", "heart racing"], specs: [["sp_cardio", 3], ["sp_endo", 1], ["sp_internal", 1]], sev: 1 },
   { id: "breath", tests: ["أشعة سينية على الصدر", "رسم قلب (ECG)"], name: D("ضيق التنفس", "shortness of breath"), kw: ["ضيق نفس", "ضيق في النفس", "ضيق التنفس", "نهجان", "صعوبه في التنفس", "صعوبه التنفس", "مش قادر اتنفس", "shortness of breath", "breathless", "difficulty breathing"], specs: [["sp_chest", 3], ["sp_cardio", 2], ["sp_allergy", 1], ["sp_internal", 1]], sev: 2 },
@@ -44,7 +44,7 @@ const RULES = [
   { id: "ear", name: D("مشكلة في الأذن", "ear problem"), kw: ["وجع ودن", "وجع في الودن", "الم في الاذن", "الم الاذن", "طنين", "ودني", "سمع", "صمم", "ear pain", "earache", "tinnitus", "hearing"], specs: [["sp_ent", 4]], sev: 0 },
   { id: "nose", tests: ["أشعة سينية على الجيوب الأنفية"], name: D("مشكلة في الأنف", "nose problem"), kw: ["رشح", "زكام", "احتقان", "سد في الانف", "جيوب انفيه", "انفي", "نزيف الانف", "رعاف", "sinus", "runny nose", "stuffy", "nasal"], specs: [["sp_ent", 3], ["sp_allergy", 1.5], ["sp_family", 1]], sev: 0 },
   { id: "allergy", name: D("الحساسية", "allergy"), kw: ["حساسيه", "عطس", "عطاس", "حساسيه موسميه", "allerg", "sneez", "hay fever"], specs: [["sp_allergy", 3.5], ["sp_ent", 1], ["sp_chest", 1], ["sp_derm", 1]], sev: 0 },
-  { id: "stomach", tests: ["اختبار جرثومة المعدة (H. pylori)", "موجات صوتية على البطن", "وظائف كبد"], name: D("ألم المعدة والبطن", "abdominal / stomach pain"), kw: ["مغص", "وجع في البطن", "الم في البطن", "الم البطن", "وجع بطن", "المعده", "حرقان في المعده", "حموضه", "ارتجاع", "انتفاخ", "غازات", "عسر هضم", "stomach", "abdominal", "belly", "heartburn", "reflux", "bloating", "indigestion"], specs: [["sp_gastro", 3.5], ["sp_internal", 1.5], ["sp_surgery", 0.5]], sev: 1,
+  { id: "stomach", tests: ["اختبار جرثومة المعدة (H. pylori)", "موجات صوتية على البطن", "وظائف كبد"], name: D("ألم المعدة والبطن", "abdominal / stomach pain"), kw: ["مغص", "وجع في البطن", "الم في البطن", "الم البطن", "الم بطن", "وجع بطن", "بطني بتوجعني", "بطني بيوجعني", "المعده", "حرقان في المعده", "حموضه", "ارتجاع", "انتفاخ", "غازات", "عسر هضم", "stomach", "abdominal", "belly", "heartburn", "reflux", "bloating", "indigestion"], specs: [["sp_gastro", 3.5], ["sp_internal", 1.5], ["sp_surgery", 0.5]], sev: 1,
     ask: [Q("أين مكان الألم بالتحديد؟", "Where exactly is the pain?", [["أعلى البطن", "Upper abdomen"], ["أسفل يمين", "Lower right"], ["أسفل البطن", "Lower abdomen"]])] },
   { id: "gi", tests: ["تحليل براز", "صورة دم كاملة CBC"], name: D("القيء أو الإسهال", "vomiting / diarrhea"), kw: ["قيء", "استفراغ", "ترجيع", "اسهال", "امساك", "vomit", "nausea", "diarrhea", "constipation", "غثيان"], specs: [["sp_gastro", 3], ["sp_internal", 1.5], ["sp_infectious", 1]], sev: 1 },
   { id: "liver", tests: ["وظائف كبد", "موجات صوتية على البطن"], name: D("اصفرار أو مشكلة في الكبد", "jaundice / liver"), kw: ["اصفرار", "يرقان", "الكبد", "كبد", "jaundice", "liver", "hepat"], specs: [["sp_gastro", 3.5], ["sp_hematology", 0.5], ["sp_internal", 1]], sev: 1 },
@@ -222,8 +222,19 @@ function ruleTriage(rawText, ctx) {
 // ---------- طبقة الذكاء الاصطناعي (اختيارية) ----------
 const SEV_ORDER = ["low", "medium", "high", "emergency"];
 
+// المزوّد: ANTHROPIC_API_KEY (Claude) أو GROQ_API_KEY (Groq، متوافق مع صيغة OpenAI).
+// TRIAGE_PROVIDER=groq|anthropic يفرض الاختيار؛ وإلا يُستخدم أول مفتاح موجود.
+function provider() {
+  const has = (k) => Boolean(String(process.env[k] || "").trim());
+  const want = String(process.env.TRIAGE_PROVIDER || "").toLowerCase();
+  if (want === "groq" && has("GROQ_API_KEY")) return "groq";
+  if (want === "anthropic" && has("ANTHROPIC_API_KEY")) return "anthropic";
+  if (has("ANTHROPIC_API_KEY")) return "anthropic";
+  if (has("GROQ_API_KEY")) return "groq";
+  return "";
+}
 function aiEnabled() {
-  return Boolean(String(process.env.ANTHROPIC_API_KEY || "").trim());
+  return Boolean(provider());
 }
 
 async function aiRefine(rawText, ctx, base) {
@@ -235,9 +246,11 @@ async function aiRefine(rawText, ctx, base) {
     "Patient may write Egyptian Arabic, Modern Standard Arabic or English.",
     "Be conservative: when unsure about urgency choose the higher level. Emergencies: chest pain with breathlessness/sweating, stroke signs, severe breathing difficulty, loss of consciousness, seizures, heavy bleeding, poisoning, suicidal thoughts.",
     "Reply with ONE JSON object only, no markdown, exactly:",
-    '{"severity":"low|medium|high|emergency","summary_ar":"","summary_en":"","specialties":[{"id":"<allowed id>","reason_ar":"","reason_en":""}],"questions":[{"ar":"","en":"","options":[{"ar":"","en":""}]}],"advice_ar":"","advice_en":""}',
+    '{"severity":"low|medium|high|emergency","summary_ar":"","summary_en":"","specialties":[{"id":"<allowed id>","reason_ar":"","reason_en":""}],"questions":[{"ar":"","en":"","options":[{"ar":"","en":""}]}],"tests":["<allowed test name>"],"advice_ar":"","advice_en":""}',
     "Rules: 1-3 specialties ordered best first; at most 3 short follow-up questions with 2-4 options each (only if they would change the recommendation); keep sentences short and plain.",
+    "tests: 0-4 lab/imaging tests a doctor might request for these symptoms, chosen ONLY from the allowed test names, written exactly as listed; empty array if none are useful. summary must NOT just repeat the patient's words.",
     "Allowed specialty ids:\n" + allowed,
+    "Allowed test names:\n" + TEST_INFO.map((x) => x.ar).join("\n"),
   ].join("\n");
 
   const profile = [];
@@ -247,28 +260,47 @@ async function aiRefine(rawText, ctx, base) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const resp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": String(process.env.ANTHROPIC_API_KEY).trim(),
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: process.env.TRIAGE_MODEL || "claude-haiku-5-5",
-        max_tokens: 900,
+    const userMsg = (profile.length ? `Patient profile (${profile.join("; ")})\n` : "") + "Patient text:\n<<<\n" + rawText + "\n>>>";
+    let txt;
+    if (provider() === "groq") {
+      const gModel = process.env.TRIAGE_MODEL || "openai/gpt-oss-120b";
+      const gBody = {
+        model: gModel,
+        max_tokens: 3000, // نماذج gpt-oss تستهلك جزءًا من الحد في التفكير
         temperature: 0.2,
-        system,
-        messages: [{
-          role: "user",
-          content: (profile.length ? `Patient profile (${profile.join("; ")})\n` : "") + "Patient text:\n<<<\n" + rawText + "\n>>>",
-        }],
-      }),
-    });
-    if (!resp.ok) throw new Error("AI HTTP " + resp.status);
-    const data = await resp.json();
-    const txt = (data.content || []).map((c) => c.text || "").join("");
+        messages: [{ role: "system", content: system }, { role: "user", content: userMsg }],
+      };
+      if (/^openai\/gpt-oss/.test(gModel)) gBody.reasoning_effort = "low";
+      const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "content-type": "application/json", authorization: "Bearer " + String(process.env.GROQ_API_KEY).trim() },
+        body: JSON.stringify(gBody),
+      });
+      if (!resp.ok) throw new Error("AI HTTP " + resp.status);
+      const data = await resp.json();
+      txt = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+    } else {
+      const resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": String(process.env.ANTHROPIC_API_KEY).trim(),
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model: process.env.TRIAGE_MODEL || "claude-haiku-5-5",
+          max_tokens: 900,
+          temperature: 0.2,
+          system,
+          messages: [{ role: "user", content: userMsg }],
+        }),
+      });
+      if (!resp.ok) throw new Error("AI HTTP " + resp.status);
+      const data = await resp.json();
+      txt = (data.content || []).map((c) => c.text || "").join("");
+    }
     const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
 
     const specs = (Array.isArray(j.specialties) ? j.specialties : [])
@@ -289,6 +321,9 @@ async function aiRefine(rawText, ctx, base) {
     const severity = SEV_ORDER[Math.max(SEV_ORDER.indexOf(aiSev), SEV_ORDER.indexOf(base.severity))];
     const emergency = severity === "emergency";
 
+    const aiTests = (Array.isArray(j.tests) ? j.tests : []).map((x) => String(x || "").trim())
+      .filter((x, i, a) => TEST_INFO.some((t) => t.ar === x) && a.indexOf(x) === i).slice(0, 4);
+
     const questions = emergency ? [] : (Array.isArray(j.questions) ? j.questions : []).slice(0, 3)
       .filter((q) => q && q.ar && q.en && Array.isArray(q.options) && q.options.length >= 2)
       .map((q) => ({ ar: String(q.ar).slice(0, 160), en: String(q.en).slice(0, 160),
@@ -303,7 +338,7 @@ async function aiRefine(rawText, ctx, base) {
       questions,
       // نص الطوارئ من القواعد (ثابت وآمن)، وغير ذلك من النموذج
       advice: emergency ? base.advice : D(String(j.advice_ar || base.advice.ar).slice(0, 400), String(j.advice_en || base.advice.en).slice(0, 400)),
-      tests: emergency ? [] : base.tests,
+      tests: emergency ? [] : (aiTests.length ? aiTests : base.tests),
       confident: true,
       source: "ai",
     };
@@ -315,12 +350,12 @@ async function aiRefine(rawText, ctx, base) {
 async function triage(rawText, ctx) {
   const text = String(rawText || "").slice(0, 1000);
   const base = ruleTriage(text, ctx);
-  if (!aiEnabled()) return base;
+  if (!aiEnabled()) return { ...base, aiError: "no_key" };
   try {
     return await aiRefine(text, ctx, base);
   } catch (e) {
     console.warn("AI triage failed, using rules:", e.message || e);
-    return base;
+    return { ...base, aiError: String((e && e.message) || "error").slice(0, 60) };
   }
 }
 

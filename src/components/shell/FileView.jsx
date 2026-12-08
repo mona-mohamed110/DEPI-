@@ -26,7 +26,7 @@ export default function FileView({ file, onSave, edit, onEditRx }) {
   const [nd, setNd] = useState({ drug: null, dose: '', duration: '' });
   const addDrug = () => {
     if (!nd.drug || !nd.dose.trim() || !nd.duration.trim()) return act(() => Promise.reject(Object.assign(new Error('x'), { code: 'invalid_data' })));
-    setXf((x) => ({ ...x, items: [...x.items, { name: nd.drug.commercial_name_en, dose: nd.dose.trim(), duration: nd.duration.trim() }] }));
+    setXf((x) => ({ ...x, items: [...x.items, { name: nd.drug.commercial_name_en, sci: nd.drug.scientific_name, dose: nd.dose.trim(), duration: nd.duration.trim() }] }));
     setNd({ drug: null, dose: '', duration: '' });
   };
   // نافذة تعديل آخر روشتة: 5 دقائق من حفظ الكشف ثم يُغلق الخيار

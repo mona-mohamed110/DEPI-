@@ -25,6 +25,8 @@ const { sendStored, removeStored } = require("../utils/files");
 const { patientActivity } = require("../utils/patientLog");
 const PatientLog = require("../models/PatientLog");
 const Notification = require("../models/Notification");
+const crypto = require("crypto");
+const { buildMedications } = require("../utils/medications");
 
 const router = express.Router();
 
@@ -952,6 +954,97 @@ router.get("/prescriptions", async (req, res) => {
   }
 });
 
+// كل أدويتي الحالية من كل الأطباء + تنبيهات تكرار المادة الفعالة
+router.get("/medications", async (req, res) => {
+  try {
+    const rows = await Prescription.find({ patientId: req.user._id, current: true })
+      .populate("doctorId", "name")
+      .sort({ date: -1 })
+      .lean();
+    return res.json(buildMedications(rows));
+  } catch (error) {
+    console.error("Get medications error:", error);
+    return res.status(500).json({ message: "Failed to get medications" });
+  }
+});
+
+// ===== بطاقة الطوارئ (رابط/QR عام يقرؤه أي شخص بالرابط، فيه ما يختاره المريض فقط) =====
+const EM_SHOW = ["name", "age", "gender", "blood", "chronic", "allergies", "meds", "contact", "notes"];
+const EM_DEFAULT_SHOW = { name: true, age: true, gender: true, blood: true, chronic: true, allergies: true, meds: true, contact: true, notes: true };
+
+function emergencyView(u) {
+  const e = u.emergency || {};
+  const show = { ...EM_DEFAULT_SHOW, ...(e.show || {}) };
+  return {
+    enabled: !!e.enabled,
+    token: e.token || "",
+    show: Object.fromEntries(EM_SHOW.map((k) => [k, !!show[k]])),
+    allergies: e.allergies || [],
+    contactName: e.contactName || "",
+    contactPhone: e.contactPhone || "",
+    notes: e.notes || "",
+  };
+}
+
+router.get("/emergency", async (req, res) => {
+  try {
+    const u = await User.findById(req.user._id).select("emergency");
+    return res.json(emergencyView(u));
+  } catch (error) {
+    console.error("Get emergency error:", error);
+    return res.status(500).json({ message: "Failed to get emergency card" });
+  }
+});
+
+router.put("/emergency", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const u = await User.findById(req.user._id).select("emergency");
+    const cur = emergencyView(u);
+
+    const show = { ...cur.show };
+    if (b.show && typeof b.show === "object") {
+      EM_SHOW.forEach((k) => { if (typeof b.show[k] === "boolean") show[k] = b.show[k]; });
+    }
+
+    let allergies = cur.allergies;
+    if (b.allergies !== undefined) {
+      if (!Array.isArray(b.allergies) || b.allergies.length > 20) return res.status(400).json({ code: "invalid_data" });
+      allergies = [...new Set(b.allergies.map((x) => String(x || "").trim().slice(0, 60)).filter(Boolean))];
+    }
+
+    const text = (v, max) => String(v === undefined ? "" : v).trim().slice(0, max);
+    const contactName = b.contactName === undefined ? cur.contactName : text(b.contactName, 60);
+    const contactPhone = b.contactPhone === undefined ? cur.contactPhone : text(b.contactPhone, 20);
+    if (contactPhone && !/^[0-9+\-\s()]{6,20}$/.test(contactPhone)) return res.status(400).json({ code: "invalid_data" });
+    const notes = b.notes === undefined ? cur.notes : text(b.notes, 300);
+
+    const enabled = typeof b.enabled === "boolean" ? b.enabled : cur.enabled;
+    const token = cur.token || (enabled ? crypto.randomBytes(16).toString("hex") : "");
+
+    u.emergency = { enabled, token, show, allergies, contactName, contactPhone, notes };
+    await u.save();
+    return res.json(emergencyView(u));
+  } catch (error) {
+    console.error("Update emergency error:", error);
+    return res.status(500).json({ message: "Failed to update emergency card" });
+  }
+});
+
+// رمز جديد: يُبطل أي QR مطبوع أو مشارَك سابقًا
+router.post("/emergency/regenerate", async (req, res) => {
+  try {
+    const u = await User.findById(req.user._id).select("emergency");
+    const view = emergencyView(u);
+    u.emergency = { ...view, token: crypto.randomBytes(16).toString("hex") };
+    await u.save();
+    return res.json(emergencyView(u));
+  } catch (error) {
+    console.error("Regenerate emergency error:", error);
+    return res.status(500).json({ message: "Failed to regenerate" });
+  }
+});
+
 // Move prescription between current and past
 router.patch("/prescriptions/:id", async (req, res) => {
   try {
@@ -1433,6 +1526,7 @@ router.post("/triage", async (req, res) => {
       advice: result.advice,
       doctors,
       source: result.source,
+      aiError: result.aiError || undefined,
       aiEnabled: aiEnabled(),
     });
   } catch (error) {

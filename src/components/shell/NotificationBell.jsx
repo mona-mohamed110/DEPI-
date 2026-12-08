@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '../Icon.jsx';
 import { useI18n } from '../../context/I18nContext.jsx';
 import { getNotifications, markNotificationsRead } from '../../api/patient.js';
+import { showSystemNotification } from '../../utils/pwa.js';
+
+const SEEN = 'shefaa_notif_seen';
+const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || 'null'); } catch { return null; } };
+const writeSeen = (a) => { try { localStorage.setItem(SEEN, JSON.stringify(a.slice(-100))); } catch { /* ignore */ } };
 
 const ICON = { booking_accepted: 'check', edit_approved: 'check', cancel_approved: 'check', booking_rejected: 'x', edit_declined: 'x', cancel_declined: 'x' };
 const OK = new Set(['booking_accepted', 'edit_approved', 'cancel_approved']);
@@ -15,7 +20,18 @@ export default function NotificationBell() {
   const [data, setData] = useState({ unread: 0, items: [] });
   const box = useRef(null);
 
-  const load = useCallback(() => getNotifications().then((r) => setData({ unread: r.unread || 0, items: r.items || [] })).catch(() => {}), []);
+  const lineRef = useRef(null);
+  // إشعار نظام لكل إشعار جديد غير مقروء (مرة واحدة فقط لكل إشعار، وأول تحميل لا يُظهر القديم)
+  const notify = useCallback((items) => {
+    const ids = items.map((n) => n.id);
+    const seen = readSeen();
+    if (seen === null) { writeSeen(ids); return; }
+    const fresh = items.filter((n) => !n.read && !seen.includes(n.id));
+    if (!fresh.length) return;
+    writeSeen([...seen, ...fresh.map((n) => n.id)]);
+    fresh.slice(0, 3).forEach((n) => { const f = lineRef.current; if (f) showSystemNotification(f.title(n), f.body(n), '/patient/appointments', n.id); });
+  }, []);
+  const load = useCallback(() => getNotifications().then((r) => { const items = r.items || []; setData({ unread: r.unread || 0, items }); notify(items); }).catch(() => {}), [notify]);
 
   useEffect(() => {
     load();
@@ -56,6 +72,8 @@ export default function NotificationBell() {
     if (n.type === 'booking_rejected' && d.reason) return `${[who, when].filter(Boolean).join(' · ')} — ${t('nf_reason')}: ${d.reason}`;
     return [who, when].filter(Boolean).join(' · ');
   };
+
+  lineRef.current = { title: (n) => t(`nf_${n.type}`), body: (n) => line(n) };
 
   return (
     <div className="notif" ref={box}>

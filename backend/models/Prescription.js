@@ -49,6 +49,12 @@ const prescriptionSchema = new mongoose.Schema(
           required: true,
           trim: true,
         },
+        // المادة الفعالة (اختياري) — تُستخدم لاكتشاف تكرار الدواء عند أكثر من طبيب
+        sci: {
+          type: String,
+          default: "",
+          trim: true,
+        },
       },
     ],
 

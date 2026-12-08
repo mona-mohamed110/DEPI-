@@ -1,6 +1,7 @@
 import { r, fail } from '../router.js';
 import { save, uid, ageFrom, otherFrom, chronicOtherOf, chronicFromIds, chronicToIds, patientOf, place, hasStaff, todayKey, grantDoctor } from '../helpers.js';
 import { clean } from '../../api/security.js';
+import { buildMedications } from '../medications.js';
 
 const P = ({ db, user }) => patientOf(db, user.id);
 const byDate = (k) => (a, b) => new Date(b[k]) - new Date(a[k]);
@@ -68,6 +69,26 @@ r.del('/patient/reports/:id', (ctx) => { const p = P(ctx); p.reports = p.reports
 
 // ---- الروشتات ----
 r.get('/patient/prescriptions', (ctx) => P(ctx).prescriptions.filter((x) => (ctx.query.current === 'false' ? !x.current : x.current)).sort(byDate('date')));
+r.get('/patient/medications', (ctx) => buildMedications(P(ctx).prescriptions.filter((x) => x.current).sort(byDate('date'))));
+
+// ---- بطاقة الطوارئ ----
+const EM_SHOW = ['name', 'age', 'gender', 'blood', 'chronic', 'allergies', 'meds', 'contact', 'notes'];
+const emView = (p) => { const e = p.emergency || {}; const show = Object.fromEntries(EM_SHOW.map((k) => [k, e.show?.[k] !== false])); return { enabled: !!e.enabled, token: e.token || '', show, allergies: e.allergies || [], contactName: e.contactName || '', contactPhone: e.contactPhone || '', notes: e.notes || '' }; };
+const newToken = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+r.get('/patient/emergency', (ctx) => emView(P(ctx)));
+r.put('/patient/emergency', (ctx) => {
+  const p = P(ctx), b = ctx.body, cur = emView(p);
+  const show = { ...cur.show }; if (b.show) EM_SHOW.forEach((k) => { if (typeof b.show[k] === 'boolean') show[k] = b.show[k]; });
+  let allergies = cur.allergies;
+  if (b.allergies !== undefined) { if (!Array.isArray(b.allergies) || b.allergies.length > 20) fail(400, 'invalid_data'); allergies = [...new Set(b.allergies.map((x) => clean(x, 60)).filter(Boolean))]; }
+  const contactPhone = b.contactPhone === undefined ? cur.contactPhone : clean(b.contactPhone, 20);
+  if (contactPhone && !/^[0-9+\-\s()]{6,20}$/.test(contactPhone)) fail(400, 'invalid_data');
+  const enabled = typeof b.enabled === 'boolean' ? b.enabled : cur.enabled;
+  p.emergency = { enabled, token: cur.token || (enabled ? newToken() : ''), show, allergies, contactName: b.contactName === undefined ? cur.contactName : clean(b.contactName, 60), contactPhone, notes: b.notes === undefined ? cur.notes : clean(b.notes, 300) };
+  save(); return emView(p);
+});
+r.post('/patient/emergency/regenerate', (ctx) => { const p = P(ctx); p.emergency = { ...emView(p), token: newToken() }; save(); return emView(p); });
+
 r.patch('/patient/prescriptions/:id', (ctx) => {
   const x = P(ctx).prescriptions.find((y) => y.id === ctx.params.id); if (!x) fail(404, 'not_found');
   if (typeof ctx.body.current !== 'boolean') fail(400, 'invalid_data');
