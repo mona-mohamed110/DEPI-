@@ -5,7 +5,9 @@ const { placeView } = require("../utils/placeView");
 const { getSchedule } = require("../utils/schedule");
 const { ratingsFor } = require("../utils/ratings");
 const Review = require("../models/Review");
-const { specialtyView, TEST_INFO, labOfferedTests } = require("../data/catalog");
+const { specialtyView, TEST_INFO, labOfferedTests, CHRONIC } = require("../data/catalog");
+const Prescription = require("../models/Prescription");
+const PatientLog = require("../models/PatientLog");
 
 // اسم الفحص بالعربية والإنجليزية (للبحث عن معمل بالتحليل المتاح فيه)
 function testSearchText(user) {
@@ -146,6 +148,61 @@ router.get("/testimonials", async (req, res) => {
     });
   } catch (e) {
     res.status(500).json({ code: "server_error" });
+  }
+});
+
+// بطاقة الطوارئ: بدون تسجيل دخول، ولا تُرجِع إلا ما اختاره المريض. الرمز عشوائي 32 حرفًا.
+router.get("/emergency/:token", async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.set("X-Robots-Tag", "noindex, nofollow");
+    const token = String(req.params.token || "");
+    if (!/^[a-f0-9]{32}$/.test(token)) return res.status(404).json({ code: "not_found" });
+
+    const u = await User.findOne({ role: "patient", status: "active", "emergency.token": token, "emergency.enabled": true })
+      .select("name gender profile emergency")
+      .lean();
+    if (!u) return res.status(404).json({ code: "not_found" });
+
+    const e = u.emergency || {};
+    const show = { name: true, age: true, gender: true, blood: true, chronic: true, allergies: true, meds: true, contact: true, notes: true, ...(e.show || {}) };
+    const p = u.profile || {};
+    const out = { updatedAt: new Date().toISOString() };
+
+    if (show.name) out.name = u.name;
+    if (show.age && p.birthDate) {
+      const d = new Date(p.birthDate);
+      if (!Number.isNaN(d.getTime())) out.age = Math.max(0, Math.floor((Date.now() - d.getTime()) / 31557600000));
+    }
+    if (show.gender && (u.gender === "male" || u.gender === "female")) out.gender = u.gender;
+    if (show.blood && p.blood) out.blood = p.blood;
+    if (show.chronic) {
+      out.chronic = [
+        ...(p.chronicIds || []).map((id) => CHRONIC.find((c) => c.id === id)).filter(Boolean).map((c) => ({ ar: c.ar, en: c.en })),
+        ...(p.chronicOther || []).map((x) => ({ ar: x, en: x })),
+      ];
+    }
+    if (show.allergies) out.allergies = e.allergies || [];
+    if (show.meds) {
+      const rows = await Prescription.find({ patientId: u._id, current: true }).sort({ date: -1 }).select("items").lean();
+      const seen = new Set();
+      out.meds = [];
+      for (const rx of rows) for (const it of rx.items || []) {
+        const k = String(it.name || "").toLowerCase();
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        out.meds.push({ name: it.name, dose: it.dose || "" });
+      }
+    }
+    if (show.contact && (e.contactName || e.contactPhone)) out.contact = { name: e.contactName || "", phone: e.contactPhone || "" };
+    if (show.notes && e.notes) out.notes = e.notes;
+
+    // المريض يرى في سجل نشاطه أن البطاقة فُتحت (بدون أي بيانات عن الفاتح)
+    PatientLog.create({ patientId: u._id, action: "emergency_view", detail: "" }).catch(() => {});
+    return res.json(out);
+  } catch (error) {
+    console.error("Emergency card error:", error);
+    return res.status(500).json({ code: "server_error" });
   }
 });
 

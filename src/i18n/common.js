@@ -1,5 +1,6 @@
 // نصوص مشتركة بين كل الأجزاء (القائمة، الأزرار، الأخطاء). كل جزء له ملف ترجمة خاص بيه بيضيف عليها.
 import { fb } from './feedback.js';
+import { pwa } from './safety.js';
 export const merge = (...ds) => ({
   ar: Object.assign({}, ...ds.map((d) => d.ar)),
   en: Object.assign({}, ...ds.map((d) => d.en)),
@@ -91,3 +92,5 @@ export const common = {
     err_pending_license: 'Your account is awaiting license review', err_invalid_code: 'The code is wrong or expired', err_unauthorized: 'Session expired, please log in again',
   },
 };
+Object.assign(common.ar, pwa.ar);
+Object.assign(common.en, pwa.en);

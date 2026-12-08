@@ -233,4 +233,5 @@ const base = {
 };
 
 import { extra } from './patient.extra.js';
-export const patientDict = merge(common, base, extra);
+import { safety } from './safety.js';
+export const patientDict = merge(common, base, extra, safety);

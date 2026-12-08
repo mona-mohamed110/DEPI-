@@ -17,6 +17,9 @@ import PtDashboard from './pages/Patient/Dashboard.jsx';
 import MedicalFile from './pages/Patient/MedicalFile.jsx';
 import Prescriptions from './pages/Patient/Prescriptions.jsx';
 import Results from './pages/Patient/Results.jsx';
+import Medications from './pages/Patient/Medications.jsx';
+import Emergency from './pages/Patient/Emergency.jsx';
+import EmergencyCard from './pages/home/EmergencyCard.jsx';
 import SymptomTriage from './pages/Patient/SymptomTriage.jsx';
 import Booking from './pages/Patient/Booking.jsx';
 import PtAppointments from './pages/Patient/Appointments.jsx';
@@ -75,6 +78,7 @@ export const router = createBrowserRouter([
       { path: '/register', element: <Register /> },
       { path: '/resubmit', element: <Resubmit /> },
       { path: '/forgot-password', element: <ForgotPassword /> },
+      { path: '/e/:token', element: <EmergencyCard /> },
 
       {
         path: '/patient', element: guard('patient', <PatientLayout />),
@@ -82,6 +86,8 @@ export const router = createBrowserRouter([
           { index: true, element: <PtDashboard /> },
           { path: 'file', element: <MedicalFile /> },
           { path: 'prescriptions', element: <Prescriptions /> },
+          { path: 'medications', element: <Medications /> },
+          { path: 'emergency', element: <Emergency /> },
           { path: 'results', element: <Results /> },
           { path: 'triage', element: <SymptomTriage /> },
           { path: 'booking', element: <Booking /> },

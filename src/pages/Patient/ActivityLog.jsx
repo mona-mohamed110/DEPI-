@@ -10,7 +10,7 @@ const ICON = {
   book: 'calendarPlus', edit_booking: 'edit', edit_request: 'edit', withdraw_edit: 'x', cancel_booking: 'x',
   add_history: 'plus', edit_history: 'edit', upload_report: 'upload', delete_report: 'x', rx_current: 'pill',
   revoke_perm: 'shield', revoke_all: 'shield', perm_decision: 'shield', update_profile: 'user', triage: 'bot',
-  open_result: 'eye', open_report: 'eye',
+  open_result: 'eye', open_report: 'eye', update_emergency: 'heart', regen_emergency: 'heart', emergency_view: 'eye',
 };
 
 export default function ActivityLog() {

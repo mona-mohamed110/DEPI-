@@ -18,6 +18,8 @@ const ACTIONS = {
   "POST /permissions/requests/:id/:decision": "perm_decision",
   "PUT /profile": "update_profile",
   "POST /triage": "triage",
+  "PUT /emergency": "update_emergency",
+  "POST /emergency/regenerate": "regen_emergency",
   "GET /results/:id/file": "open_result",
   "GET /reports/:id/file": "open_report",
   "POST /rejections/seen": null,

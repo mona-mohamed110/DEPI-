@@ -11,6 +11,8 @@ import Icon from '../Icon.jsx';
 import * as shared from '../../api/shared.js';
 import * as authApi from '../../api/auth.js';
 import { isEmail, isStrongPassword } from '../../api/security.js';
+import PwaCard from './PwaCard.jsx';
+import '../../styles/safety.css';
 import { useNavigate } from 'react-router-dom';
 import { clearSession } from '../../api/security.js';
 
@@ -209,6 +211,7 @@ export function AccountPage() {
           </div>
         )}</Async>
       </div>
+      <PwaCard />
     </section>
   );
 }

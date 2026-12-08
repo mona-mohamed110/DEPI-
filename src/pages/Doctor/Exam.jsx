@@ -188,8 +188,9 @@ export default function Exam() {
           bookingId,
           diagnosis: dx,
           visit,
-          meds: meds.map(({ name, dose, duration: du }) => ({
+          meds: meds.map(({ name, sci, dose, duration: du }) => ({
             name,
+            sci,
             dose,
             duration: du,
           })),

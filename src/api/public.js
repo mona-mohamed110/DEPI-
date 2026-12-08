@@ -38,3 +38,6 @@ export function searchDrugs(drugs, query, limit = 30) {
   }
   return [...starts, ...contains, ...generic].slice(0, limit);
 }
+
+// بطاقة الطوارئ العامة (بدون تسجيل دخول): GET /public/emergency/:token
+export const getPublicEmergency = (token) => api.get(`/public/emergency/${encodeURIComponent(token)}`);
