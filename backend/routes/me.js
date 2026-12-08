@@ -1,5 +1,8 @@
 const express = require("express");
 const User = require("../models/User");
+const Booking = require("../models/Booking");
+const LabRequest = require("../models/LabRequest");
+const ContactMessage = require("../models/ContactMessage");
 const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
@@ -165,6 +168,28 @@ router.post("/me/logout-all", requireAuth, async function (req, res) {
     res.json({ ok: true });
   } catch (error) {
     console.error("Logout all error:", error);
+    sendError(res, 500, "server_error");
+  }
+});
+
+// عدد العناصر التي تنتظر إجراءً من المستخدم (للإشعارات على الأجهزة لغير المريض)
+// doctor/reception: طلبات حجز معلقة · lab: طلبات جديدة · admin: رسائل غير مقروءة
+router.get("/me/alerts", requireAuth, async function (req, res) {
+  try {
+    const u = req.user;
+    let count = 0;
+    if (u.role === "doctor" || u.role === "reception") {
+      const providerId = u.role === "doctor" ? u._id : u.doctorId;
+      if (providerId) {
+        count = await Booking.countDocuments({ status: "pending", kind: "doctor", providerId: providerId, cancelRequested: { $ne: true } });
+      }
+    } else if (u.role === "lab") {
+      count = await LabRequest.countDocuments({ labId: u._id, status: "new" });
+    } else if (u.role === "admin") {
+      count = await ContactMessage.countDocuments({ adminUnread: true });
+    }
+    res.json({ role: u.role, count: count });
+  } catch (error) {
     sendError(res, 500, "server_error");
   }
 });

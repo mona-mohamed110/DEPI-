@@ -818,6 +818,7 @@ router.put("/patients/:id/prescriptions/:rid", async (req, res) => {
       name: String((m && m.name) || "").trim().slice(0, 120),
       dose: String((m && m.dose) || "").trim().slice(0, 120),
       duration: String((m && m.duration) || "").trim().slice(0, 120),
+      sci: String((m && m.sci) || "").trim().slice(0, 200),
     }));
     if (items.length === 0 || items.length > 30 || items.some((m) => !m.name || !m.dose || !m.duration)) {
       return res.status(400).json({ code: "invalid_data" });
@@ -1159,6 +1160,7 @@ router.post("/exams", async (req, res) => {
       name: String(med.name || "").trim(),
       dose: String(med.dose || "").trim(),
       duration: String(med.duration || "").trim(),
+      sci: String(med.sci || "").trim().slice(0, 200),
     }));
 
     if (

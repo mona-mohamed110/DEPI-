@@ -83,6 +83,17 @@ const userSchema = new mongoose.Schema(
       chronicOther: [String],
     },
 
+    // بطاقة الطوارئ للمريض (رابط/QR عام بما يختاره المريض فقط)
+    emergency: {
+      enabled: { type: Boolean, default: false },
+      token: { type: String, default: "", index: true },
+      show: { type: Object, default: undefined },
+      allergies: { type: [String], default: [] },
+      contactName: { type: String, default: "" },
+      contactPhone: { type: String, default: "" },
+      notes: { type: String, default: "" },
+    },
+
     // موقع العيادة/المعمل على الخريطة
     location: {
       lat: { type: Number, min: -90, max: 90 },

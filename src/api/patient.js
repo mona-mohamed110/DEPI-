@@ -103,3 +103,9 @@ export const getAccessLog = () =>
 // إشعارات المريض: { unread, items: [{ id, type, data, read, createdAt }] }
 export const getNotifications = () => api.get('/patient/notifications');
 export const markNotificationsRead = (id) => api.post('/patient/notifications/read', id ? { id } : {});
+
+// ===== أدويتي الحالية + بطاقة الطوارئ =====
+export const getMedications = () => api.get('/patient/medications');
+export const getEmergency = () => api.get('/patient/emergency');
+export const updateEmergency = (d) => api.put('/patient/emergency', d);
+export const regenerateEmergency = () => api.post('/patient/emergency/regenerate', {});

@@ -116,6 +116,23 @@ r.get('/public/places', ({ query, db }) => {
   return db.places.filter((p) => (!query.type || p.type === query.type) &&
     (!q || [p.name, p.specialty, p.city, p.address].some((x) => Object.values(x || {}).join(' ').toLowerCase().includes(q))));
 }, true);
+r.get('/public/emergency/:token', ({ params, db }) => {
+  const uid_ = Object.keys(db.patients).find((id) => db.patients[id].emergency?.enabled && db.patients[id].emergency.token === params.token);
+  const u = db.users.find((x) => x.id === uid_);
+  if (!u) fail(404, 'not_found');
+  const p = db.patients[uid_], e = p.emergency, show = { name: true, age: true, gender: true, blood: true, chronic: true, allergies: true, meds: true, contact: true, notes: true, ...(e.show || {}) };
+  const out = { updatedAt: new Date().toISOString() };
+  if (show.name) out.name = u.name;
+  if (show.age && p.info.birthDate) out.age = Math.max(0, Math.floor((Date.now() - new Date(p.info.birthDate)) / 31557600000));
+  if (show.gender && u.gender) out.gender = u.gender;
+  if (show.blood && p.info.blood) out.blood = p.info.blood;
+  if (show.chronic) out.chronic = p.chronic;
+  if (show.allergies) out.allergies = e.allergies || [];
+  if (show.meds) { const seen = new Set(); out.meds = []; p.prescriptions.filter((x) => x.current).forEach((rx) => rx.items.forEach((it) => { if (!seen.has(it.name)) { seen.add(it.name); out.meds.push({ name: it.name, dose: it.dose }); } })); }
+  if (show.contact && (e.contactName || e.contactPhone)) out.contact = { name: e.contactName, phone: e.contactPhone };
+  if (show.notes && e.notes) out.notes = e.notes;
+  return out;
+}, true);
 r.post('/public/contact', ({ body, db }) => {
   if (!isEmail(body.email) || clean(body.message).length < 5 || !/^\d{11}$/.test(String(body.phone || '').replace(/[\s-]/g, ''))) fail(400, 'invalid_data');
   db.contacts.push({ kind: ['message', 'complaint', 'suggestion'].includes(body.kind) ? body.kind : 'message', subject: clean(body.subject, 120), name: clean(body.name, 80), email: body.email, phone: String(body.phone).replace(/[\s-]/g, ''), message: clean(body.message, 2000), role: 'visitor', at: new Date().toISOString() }); save();

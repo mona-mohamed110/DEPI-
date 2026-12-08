@@ -54,9 +54,9 @@ export function buildSeed() {
       ],
       prescriptions: [
         { id: 'p1', doctorId: 'u_doctor', doctor: dr1, specialty: sp.internal, visit: 'followup', diagnosis: ar('متابعة السكري والضغط', 'Diabetes & blood pressure follow-up'), date: ago(240), current: true,
-          items: [{ name: 'Metformin 500 mg', dose: ar('قرص مرتين يومياً', 'One tablet twice daily'), duration: ar('٣ أشهر', '3 months') }, { name: 'Amlodipine 5 mg', dose: ar('قرص صباحاً', 'One tablet in the morning'), duration: ar('٣ أشهر', '3 months') }] },
+          items: [{ name: 'Metformin 500 mg', sci: 'METFORMIN', dose: ar('قرص مرتين يومياً', 'One tablet twice daily'), duration: ar('٣ أشهر', '3 months') }, { name: 'Panadol 500 mg', sci: 'PARACETAMOL(ACETAMINOPHEN)', dose: ar('قرص عند الألم', 'One tablet for pain'), duration: ar('أسبوع', '1 week') }, { name: 'Amlodipine 5 mg', dose: ar('قرص صباحاً', 'One tablet in the morning'), duration: ar('٣ أشهر', '3 months') }] },
         { id: 'p2', doctorId: 'u_doctor2', doctor: dr2, specialty: sp.cardio, visit: 'new', diagnosis: ar('نقص فيتامين د', 'Vitamin D deficiency'), date: ago(480), current: true,
-          items: [{ name: 'Vitamin D 50000 IU', dose: ar('كبسولة أسبوعياً', 'One capsule weekly'), duration: ar('٨ أسابيع', '8 weeks') }] },
+          items: [{ name: 'Vitamin D 50000 IU', dose: ar('كبسولة أسبوعياً', 'One capsule weekly'), duration: ar('٨ أسابيع', '8 weeks') }, { name: 'Glucophage 850 mg', sci: 'METFORMIN', dose: ar('قرص يومياً', 'One tablet daily'), duration: ar('٣ أشهر', '3 months') }, { name: 'Cold Flu Plus', sci: 'CHLORPHENIRAMINE+PARACETAMOL(ACETAMINOPHEN)', dose: ar('قرص عند اللزوم', 'One tablet as needed'), duration: ar('٥ أيام', '5 days') }] },
         { id: 'p3', doctorId: 'p_x', doctor: dr3, specialty: sp.peds, visit: 'new', diagnosis: ar('التهاب لوزتين', 'Tonsillitis'), date: ago(5000), current: false,
           items: [{ name: 'Amoxicillin 1 g', dose: ar('قرص ٣ مرات يومياً', 'One tablet 3 times daily'), duration: ar('٧ أيام', '7 days') }, { name: 'Paracetamol 500 mg', dose: ar('عند اللزوم', 'As needed'), duration: ar('٣ أيام', '3 days') }] },
       ],
